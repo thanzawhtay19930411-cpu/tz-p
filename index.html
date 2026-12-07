@@ -1,0 +1,2200 @@
+<!DOCTYPE html>
+<html lang="my">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>💰 Than Zaw(ကိုယ်ပိုင်ချေးငွေလုပ်ငန်း)</title>
+    <!-- iOS Home Screen Meta Tags & Custom Icon -->
+    <meta name="apple-mobile-web-app-title" content="Than Zaw 💰">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="theme-color" content="#0f172a">
+    
+    <!-- Dynamic Apple Touch Icon Link element -->
+    <link id="appleTouchIcon" rel="apple-touch-icon" href="">
+    <link id="favicon" rel="icon" type="image/png" href="">
+    
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    
+    <!-- jsPDF & html2canvas for PDF Generation -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+
+    <!-- Firebase SDKs -->
+    <script type="module">
+        import { initializeApp, getApps, deleteApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { getFirestore, doc, setDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        window.firebaseAppInit = async function(onDataLoaded, customConfig) {
+            try {
+                const appId = typeof __app_id !== 'undefined' ? __app_id : 'than-zaw-loan-app';
+                let firebaseConfig = null;
+
+                if (customConfig && customConfig.apiKey && customConfig.projectId) {
+                    firebaseConfig = customConfig;
+                } else if (typeof __firebase_config !== 'undefined') {
+                    firebaseConfig = JSON.parse(__firebase_config);
+                }
+
+                if (!firebaseConfig || !firebaseConfig.apiKey || firebaseConfig.apiKey === "mock-key") {
+                    window.cloudConnected = false;
+                    return;
+                }
+
+                const existingApps = getApps();
+                for (const a of existingApps) {
+                    await deleteApp(a);
+                }
+
+                const app = initializeApp(firebaseConfig);
+                const auth = getAuth(app);
+                const db = getFirestore(app);
+
+                if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+                    await signInWithCustomToken(auth, __initial_auth_token);
+                } else {
+                    await signInAnonymously(auth);
+                }
+
+                const userId = auth.currentUser?.uid || 'than-zaw-owner';
+                window.dbDataRef = doc(db, 'artifacts', appId, 'users', userId, 'data', 'main_store');
+                window.cloudConnected = true;
+
+                onSnapshot(window.dbDataRef, (docSnap) => {
+                    if (docSnap.exists()) {
+                        const data = docSnap.data();
+                        if (data) onDataLoaded(data);
+                    }
+                }, (error) => {
+                    console.error("Firestore sync error:", error);
+                    window.cloudConnected = false;
+                });
+            } catch (e) {
+                console.log("Running in local mode:", e);
+                window.cloudConnected = false;
+            }
+        };
+
+        window.saveToCloud = async function(payload) {
+            if (window.dbDataRef && window.cloudConnected) {
+                try {
+                    await setDoc(window.dbDataRef, payload, { merge: true });
+                } catch (e) {
+                    console.error("Error saving to cloud:", e);
+                }
+            }
+        };
+    </script>
+
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #0f172a;
+            color: #f8fafc;
+            min-height: 100vh;
+            margin: 0;
+            padding: 12px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+        .container {
+            width: 100%;
+            max-width: 480px;
+            margin: 0 auto;
+            padding-bottom: 50px;
+        }
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,0.75);
+            z-index: 50;
+            justify-content: center;
+            align-items: center;
+            padding: 16px;
+            overflow-y: auto;
+        }
+        .modal.active {
+            display: flex;
+        }
+        .toast {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%) scale(0.85);
+            opacity: 0;
+            pointer-events: none;
+            background: linear-gradient(135deg, #0284c7 0%, #0ea5e9 55%, #06b6d4 100%);
+            color: #ffffff;
+            padding: 15px 24px;
+            border-radius: 20px;
+            box-shadow: 0 20px 45px -10px rgba(14, 165, 233, 0.55), 0 0 0 1px rgba(186, 230, 253, 0.45);
+            transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.25s ease;
+            z-index: 100;
+            font-weight: 800;
+            font-size: 0.92rem;
+            text-align: center;
+            max-width: 82vw;
+            line-height: 1.45;
+            text-shadow: 0 1px 2px rgba(0, 0, 0, 0.25);
+        }
+        .toast.show {
+            transform: translate(-50%, -50%) scale(1);
+            opacity: 1;
+        }
+        @keyframes floatGlow {
+            0%, 100% { transform: translateY(0px); }
+            50% { transform: translateY(-4px); }
+        }
+        .login-float {
+            animation: floatGlow 3.2s ease-in-out infinite;
+        }
+    </style>
+</head>
+<body>
+
+<!-- Login Screen Overlay -->
+<div id="loginScreen" class="fixed inset-0 bg-gradient-to-br from-slate-950 via-[#0b132b] to-slate-950 z-50 flex items-center justify-center p-4">
+    <div class="relative bg-slate-900/90 backdrop-blur-xl border border-amber-500/25 w-full max-w-sm p-7 rounded-3xl shadow-[0_25px_70px_-15px_rgba(245,158,11,0.22)] space-y-6 text-center overflow-hidden">
+        <div class="pointer-events-none absolute -top-16 -right-16 w-40 h-40 rounded-full bg-amber-500/10 blur-2xl"></div>
+        <div class="pointer-events-none absolute -bottom-16 -left-16 w-40 h-40 rounded-full bg-emerald-500/10 blur-2xl"></div>
+
+        <div class="relative z-10 space-y-3">
+            <div class="login-float w-16 h-16 bg-gradient-to-br from-amber-400/20 to-amber-600/10 text-amber-400 rounded-2xl mx-auto flex items-center justify-center text-3xl border border-amber-400/40 shadow-lg shadow-amber-500/10">
+                🔐
+            </div>
+            <div>
+                <span class="inline-block text-[10px] font-black uppercase tracking-widest text-amber-300/90 bg-amber-500/10 border border-amber-500/25 px-3 py-0.5 rounded-full mb-1.5">Private Vault</span>
+                <h1 id="loginTitle" class="text-xl font-black text-white tracking-wide">စနစ်သို့ ဝင်ရောက်ရန်</h1>
+                <p id="loginSubtitle" class="text-xs text-slate-400 mt-1 font-medium">Username နှင့် Password ဖြင့် ဝင်ရောက်ပါ</p>
+            </div>
+        </div>
+
+        <!-- Inline Login Error Banner -->
+        <div id="loginErrorBanner" class="hidden relative z-10 bg-rose-950/90 border border-rose-500/50 rounded-2xl px-4 py-3 text-left flex items-center gap-2.5 shadow-lg shadow-rose-950/40">
+            <span class="text-amber-400 text-base shrink-0">⚠️</span>
+            <p id="loginErrorText" class="text-xs font-extrabold text-rose-100 leading-relaxed"></p>
+        </div>
+
+        <form onsubmit="handleLogin(event)" class="relative z-10 space-y-4 text-left">
+            <div>
+                <label id="lblLoginUser" class="text-xs font-extrabold text-slate-300 mb-1.5 flex items-center gap-1.5">
+                    <span>👤</span> Username
+                </label>
+                <input type="text" id="loginUser" required autocomplete="off" oninput="clearLoginError()" placeholder="Username" class="w-full bg-slate-950/90 border border-slate-700/80 rounded-2xl px-4 py-3.5 text-white font-bold outline-none focus:border-amber-400 focus:ring-2 focus:ring-amber-400/20 transition placeholder:text-slate-600">
+            </div>
+            <div>
+                <label id="lblLoginPass" class="text-xs font-extrabold text-slate-300 mb-1.5 flex items-center gap-1.5">
+                    <span>🔑</span> Password
+                </label>
+                <div class="relative">
+                    <input type="password" id="loginPass" required autocomplete="off" oninput="clearLoginError()" placeholder="••••••••" class="w-full bg-slate-950/90 border border-slate-700/80 rounded-2xl pl-4 pr-11 py-3.5 text-white font-bold outline-none focus:border-amber-400 focus:ring-2 focus:ring-amber-400/20 transition placeholder:text-slate-600">
+                    <button type="button" onclick="toggleLoginPasswordVisibility()" class="absolute right-3.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-amber-300 text-base transition" aria-label="Toggle Password Visibility">👁️</button>
+                </div>
+            </div>
+            <div class="pt-2">
+                <button type="submit" id="btnLoginSubmit" class="w-full py-3.5 bg-gradient-to-r from-amber-400 via-amber-500 to-orange-500 hover:from-amber-500 hover:to-orange-600 text-slate-950 font-black rounded-2xl shadow-lg shadow-amber-500/25 active:scale-[0.99] transition text-base">
+                    ဝင်ရောက်မည် (Login) ➔
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<div id="appContainer" class="container hidden">
+    <!-- Header Section -->
+    <div class="flex justify-between items-center gap-2 mb-4 bg-slate-800/80 p-3 rounded-2xl border border-slate-700/60 shadow-lg">
+        <div class="flex items-center">
+            <select id="langSelect" onchange="changeLanguage()" class="bg-slate-900 text-white text-sm font-bold px-3.5 py-2.5 rounded-xl border border-slate-600 outline-none">
+                <option value="my">🇲🇲 မြန်မာ</option>
+                <option value="en">🇬🇧 English</option>
+                <option value="ms">🇲🇾 Malaysia</option>
+                <option value="ne">🇳🇵 Nepal</option>
+                <option value="bn">🇧🇩 Bangladesh</option>
+                <option value="th">🇹🇭 Thailand</option>
+            </select>
+        </div>
+        <button onclick="openSettings()" class="bg-slate-900 hover:bg-slate-700 text-white px-4 py-2.5 rounded-xl text-sm font-bold border border-slate-600 transition flex items-center gap-1.5 whitespace-nowrap">
+            ⚙️ <span id="lblSettings">ပြင်ဆင်ချက်</span>
+        </button>
+    </div>
+
+    <!-- Company Banner -->
+    <div class="bg-slate-800/90 border border-slate-700 p-4 rounded-2xl text-center mb-5 shadow-xl flex items-center justify-center gap-2 flex-wrap">
+        <h1 id="companyTitle" class="text-xl font-black text-amber-400 tracking-wide">Than Zaw (ကိုယ်ပိုင်ချေးငွေလုပ်ငန်း)</h1>
+        <span class="bg-blue-500/20 text-blue-300 border border-blue-500/40 text-xs font-extrabold px-2.5 py-0.5 rounded-lg">V1.5</span>
+    </div>
+
+    <!-- Navigation Tabs -->
+    <div class="grid grid-cols-2 gap-3 mb-5">
+        <button onclick="switchTab('borrowers')" id="tabBorrowers" class="py-3 px-4 rounded-xl font-bold text-sm bg-blue-600 text-white shadow-lg transition">👥 ချေးယူများ စာရင်း (0 ဦး)</button>
+        <button onclick="switchTab('summary')" id="tabSummary" class="py-3 px-4 rounded-xl font-bold text-sm bg-slate-800 text-slate-300 border border-slate-700 transition">📊 စာရင်းချုပ်</button>
+    </div>
+
+    <!-- Main Content Area -->
+    <div id="mainContent">
+        <!-- Add Button -->
+        <button onclick="openAddModal()" id="btnAddBorrower" class="w-full py-3.5 bg-gradient-to-r from-emerald-500 to-teal-600 hover:from-emerald-600 hover:to-teal-700 text-white font-black rounded-2xl shadow-lg mb-3.5 transition text-base">
+            ➕ ငွေချေးသူအသစ် ထည့်မည်
+        </button>
+
+        <!-- Two Quick Breakdown Action Cards placed right below Add Borrower -->
+        <div class="space-y-2.5 mb-5">
+            <button type="button" onclick="openBreakdownModal('allLoans')" class="w-full text-left bg-slate-900/95 hover:bg-slate-800/95 border border-rose-500/35 p-3.5 rounded-2xl shadow-lg transition flex items-center justify-between gap-3 group">
+                <div class="flex items-center gap-3">
+                    <div class="w-11 h-11 rounded-xl bg-rose-500/15 border border-rose-500/30 flex items-center justify-center text-xl shrink-0">
+                        💳
+                    </div>
+                    <div>
+                        <div class="flex items-center gap-2 flex-wrap">
+                            <h3 id="cardLoanListTitle" class="text-rose-400 font-black text-sm leading-snug">ချေးငွေရယူထားသူများ စာရင်း</h3>
+                            <span id="activeBorrowersBadge" class="bg-rose-500/20 text-rose-300 border border-rose-500/30 text-[11px] font-black px-2 py-0.5 rounded-full">0 ဦး</span>
+                        </div>
+                        <p id="cardLoanListSub" class="text-slate-400 text-[11px] font-semibold mt-0.5">ချေးငွေအရင်း၊ ပေးရန်အတိုး နှင့် စုစုပေါင်း ကြည့်ရှုရန်</p>
+                    </div>
+                </div>
+                <span class="text-rose-400 text-base font-black group-hover:translate-x-1 transition-transform shrink-0">➔</span>
+            </button>
+
+            <button type="button" onclick="openBreakdownModal('interestSplit')" class="w-full text-left bg-slate-900/95 hover:bg-slate-800/95 border border-amber-500/35 p-3.5 rounded-2xl shadow-lg transition flex items-center justify-between gap-3 group">
+                <div class="flex items-center gap-3">
+                    <div class="w-11 h-11 rounded-xl bg-amber-500/15 border border-amber-500/30 flex items-center justify-center text-xl shrink-0">
+                        📊
+                    </div>
+                    <div>
+                        <h3 id="cardInterestSplitTitle" class="text-amber-400 font-black text-sm leading-snug">ဒီလ ရမည့် အတိုးစာရင်း</h3>
+                        <p id="cardInterestSplitSub" class="text-slate-400 text-[11px] font-semibold mt-0.5">အတိုးနှုန်းအလိုက် ခွဲခြမ်းစိတ်ဖြာ ကြည့်ရှုရန်</p>
+                    </div>
+                </div>
+                <span class="text-amber-400 text-base font-black group-hover:translate-x-1 transition-transform shrink-0">➔</span>
+            </button>
+        </div>
+
+        <!-- Borrowers List -->
+        <div class="mb-3 space-y-2">
+            <div class="relative">
+                <span class="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-sm">🔍</span>
+                <input type="text" id="searchInput" oninput="renderBorrowers()" placeholder="အမည် (သို့) ဖုန်းနံပါတ် ရိုက်ရှာပါ..." class="w-full bg-slate-900/95 border border-slate-700 rounded-xl pl-10 pr-9 py-2.5 text-sm text-white font-bold outline-none focus:border-emerald-500 transition">
+                <button type="button" id="clearSearchBtn" onclick="clearSearch()" class="hidden absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-white text-xs font-black px-1.5 py-0.5 rounded-md bg-slate-800">✕</button>
+            </div>
+            <div class="grid grid-cols-3 gap-1.5">
+                <button type="button" id="filterAll" onclick="setFilterStatus('all')" class="py-1.5 px-2 rounded-lg text-xs font-extrabold bg-emerald-600 text-white transition">အားလုံး</button>
+                <button type="button" id="filterUnpaid" onclick="setFilterStatus('unpaid')" class="py-1.5 px-2 rounded-lg text-xs font-bold bg-slate-800/90 text-slate-300 border border-slate-700 transition">⏳ မပေးဆပ်ရသေး</button>
+                <button type="button" id="filterPaid" onclick="setFilterStatus('paid')" class="py-1.5 px-2 rounded-lg text-xs font-bold bg-slate-800/90 text-slate-300 border border-slate-700 transition">✅ ပေးဆပ်ပြီး</button>
+            </div>
+        </div>
+
+        <div id="borrowersList" class="space-y-4">
+            <!-- Dynamic Cards Rendered Here -->
+        </div>
+    </div>
+
+    <!-- Summary Tab View (Hidden by default) -->
+    <div id="summaryView" class="hidden space-y-4">
+        <div class="bg-slate-800/90 border border-slate-700 p-5 rounded-2xl shadow-xl space-y-4">
+            <div class="flex justify-between items-center border-b border-slate-700 pb-3">
+                <span id="lblSumActiveCount" class="text-slate-400 font-bold">ချေးငွေယူထားသူ စုစုပေါင်း</span>
+                <span id="sumActiveCount" class="text-rose-400 font-extrabold text-lg">0 ဦး</span>
+            </div>
+            <div class="flex justify-between items-center border-b border-slate-700 pb-3">
+                <span id="lblSumTotalPrincipal" class="text-slate-400 font-bold">စုစုပေါင်း အရင်း (ရရန်ကျန်)</span>
+                <span id="sumPrincipal" class="text-white font-extrabold text-lg">0 ကျပ်</span>
+            </div>
+            <div class="flex justify-between items-center border-b border-slate-700 pb-3">
+                <span id="lblSumTotalInterest" class="text-slate-400 font-bold">စုစုပေါင်း အတိုး (ရရန်ကျန်)</span>
+                <span id="sumInterest" class="text-amber-400 font-extrabold text-lg">0 ကျပ်</span>
+            </div>
+            <div class="flex justify-between items-center">
+                <span id="lblSumTotalReceivable" class="text-slate-300 font-extrabold">စုစုပေါင်း ရရန်ရှိငွေ</span>
+                <span id="sumTotal" class="text-emerald-400 font-black text-xl">0 ကျပ်</span>
+            </div>
+        </div>
+
+        <!-- Monthly Interest History Comparison Card -->
+        <div class="bg-slate-800/90 border border-amber-500/30 p-5 rounded-2xl shadow-xl space-y-3.5">
+            <div class="flex items-center justify-between border-b border-slate-700/80 pb-3">
+                <h3 id="lblMonthlyInterestTitle" class="text-amber-400 font-black text-sm flex items-center gap-2">
+                    <span>📈</span> လစဉ် အတိုးဝင်ငွေ နှိုင်းယှဉ်ချက်
+                </h3>
+                <span id="monthlyInterestMonthCount" class="text-[11px] font-extrabold bg-amber-500/15 text-amber-300 border border-amber-500/30 px-2.5 py-0.5 rounded-full">0 လ</span>
+            </div>
+            <div id="monthlyInterestHistoryList" class="space-y-2.5">
+                <!-- Dynamic Monthly Interest Comparison Rendered Here -->
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Detailed Breakdown Modal -->
+<div id="breakdownModal" class="modal">
+    <div class="bg-slate-900 border border-slate-700 w-full max-w-md p-5 rounded-3xl shadow-2xl space-y-4 max-h-[88vh] overflow-y-auto">
+        <div class="flex justify-between items-center border-b border-slate-800 pb-3">
+            <h2 id="breakdownModalTitle" class="text-base font-black text-amber-400">စာရင်းအသေးစိတ်</h2>
+            <button onclick="closeModal('breakdownModal')" class="text-slate-400 hover:text-white text-xl font-bold px-2">✕</button>
+        </div>
+        <div id="breakdownModalContent" class="space-y-3">
+            <!-- Dynamic Breakdown Content Rendered Here -->
+        </div>
+        <div id="breakdownModalFooter" class="pt-1 flex gap-2.5">
+            <button onclick="closeModal('breakdownModal')" id="btnCloseBreakdown" class="flex-1 bg-slate-800 hover:bg-slate-700 py-3 rounded-xl font-bold text-slate-200 transition">ပိတ်မည်</button>
+            <button onclick="handleBreakdownPDFExport()" id="btnExportLoansPDF" class="hidden flex-1 bg-rose-600 hover:bg-rose-700 py-3 rounded-xl font-bold text-white shadow-lg transition flex items-center justify-center gap-1.5">📥 PDF ပို့မည်</button>
+        </div>
+    </div>
+</div>
+
+<!-- Hidden Clean White Printable Table Template for PDF Export -->
+<div id="loansPdfPrintArea" style="position: fixed; left: -9999px; top: 0; width: 720px; background: #ffffff; color: #0f172a; padding: 32px 28px; font-family: 'Inter', sans-serif;">
+    <!-- Populated dynamically before capturing PDF -->
+</div>
+
+<!-- Add / Edit Borrower Modal -->
+<div id="borrowerModal" class="modal">
+    <div class="bg-slate-900 border border-slate-700 w-full max-w-md p-6 rounded-3xl shadow-2xl space-y-4">
+        <div class="flex justify-between items-center">
+            <h2 id="modalTitle" class="text-lg font-black text-amber-400">ငွေချေးသူ အချက်အလက်</h2>
+            <button onclick="closeModal('borrowerModal')" class="text-slate-400 hover:text-white text-xl font-bold px-2">✕</button>
+        </div>
+        <input type="hidden" id="editIndex" value="-1">
+        <div>
+            <label id="lblModalName" class="text-xs font-bold text-slate-400 mb-1 block">အမည်</label>
+            <input type="text" id="inputName" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-4 py-3 text-white font-bold outline-none focus:border-emerald-500">
+        </div>
+        <div>
+            <label id="lblModalPhone" class="text-xs font-bold text-slate-400 mb-1 block">ဖုန်းနံပါတ်</label>
+            <input type="tel" inputmode="tel" id="inputPhone" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-4 py-3 text-white font-bold outline-none focus:border-emerald-500">
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+            <div>
+                <label id="lblModalPrincipal" class="text-xs font-bold text-slate-400 mb-1 block">ချေးငွေပမာဏ</label>
+                <input type="number" inputmode="decimal" id="inputPrincipal" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-4 py-3 text-white font-bold outline-none focus:border-emerald-500">
+            </div>
+            <div>
+                <label id="lblModalRate" class="text-xs font-bold text-slate-400 mb-1 block">အတိုးနှုန်း (%)</label>
+                <input type="number" inputmode="decimal" step="0.1" id="inputRate" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-4 py-3 text-white font-bold outline-none focus:border-emerald-500">
+            </div>
+        </div>
+        <div>
+            <label id="lblModalDate" class="text-xs font-bold text-slate-400 mb-1 block">ရက်စွဲ</label>
+            <input type="date" id="inputDate" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-4 py-3 text-white font-bold outline-none focus:border-emerald-500">
+        </div>
+        <div class="flex gap-3 pt-2">
+            <button onclick="closeModal('borrowerModal')" id="btnCancelModal" class="flex-1 bg-slate-800 hover:bg-slate-700 py-3 rounded-xl font-bold text-slate-300">ပယ်ဖျက်မည်</button>
+            <button onclick="saveBorrower()" id="btnSaveModal" class="flex-1 bg-emerald-500 hover:bg-emerald-600 py-3 rounded-xl font-black text-slate-950 shadow-lg">သိမ်းဆည်းမည်</button>
+        </div>
+    </div>
+</div>
+
+<!-- Settings Modal -->
+<div id="settingsModal" class="modal">
+    <div class="bg-slate-900 border border-slate-700 w-full max-w-md p-6 rounded-3xl shadow-2xl space-y-4 max-h-[90vh] overflow-y-auto">
+        <div class="flex justify-between items-center">
+            <h2 id="lblSetTitle" class="text-lg font-black text-slate-100 flex items-center gap-2">⚙️ အဖွဲ့ & လော့ဂ်အင် ပြင်ဆင်ရန်</h2>
+            <button onclick="closeModal('settingsModal')" class="text-slate-400 hover:text-white text-xl font-bold px-2">✕</button>
+        </div>
+        <div>
+            <label id="lblSetCompanyName" class="text-xs font-bold text-slate-400 mb-1 block">အဖွဲ့/အစည်း အမည်</label>
+            <input type="text" id="inputCompanyName" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-4 py-3 text-white font-bold outline-none focus:border-blue-500">
+        </div>
+        <div class="grid grid-cols-2 gap-2.5">
+            <div>
+                <label id="lblSetUsername" class="text-xs font-bold text-slate-400 mb-1 block">Username အသစ်</label>
+                <input type="text" id="inputNewUsername" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-4 py-3 text-white font-bold outline-none focus:border-blue-500">
+            </div>
+            <div>
+                <label id="lblSetPassword" class="text-xs font-bold text-slate-400 mb-1 block">Password အသစ်</label>
+                <input type="password" id="inputNewPassword" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-4 py-3 text-white font-bold outline-none focus:border-blue-500" placeholder="••••">
+            </div>
+        </div>
+
+        <!-- Backup & Restore Section -->
+        <div class="pt-2 border-t border-slate-800 space-y-2.5">
+            <div class="flex justify-between items-center">
+                <label id="lblBackupHeader" class="text-xs font-extrabold text-amber-400 flex items-center gap-1.5">
+                    💾 စာရင်းများ Backup သိမ်းရန် / ပြန်ထည့်ရန်
+                </label>
+                <span id="autoBackupStatus" class="text-[11px] font-bold text-emerald-400 bg-emerald-500/10 px-2 py-0.5 rounded-full border border-emerald-500/20">
+                    🛡️ Auto-Saved
+                </span>
+            </div>
+            <div class="grid grid-cols-2 gap-2.5">
+                <button type="button" onclick="exportBackupData()" id="btnExportBackup" class="bg-emerald-950/80 hover:bg-emerald-900/90 border border-emerald-500/40 text-emerald-300 py-3 px-3 rounded-xl text-xs font-bold transition flex items-center justify-center gap-1.5 text-center leading-snug">
+                    📥 စာရင်း Backup ထုတ်သိမ်းရန်
+                </button>
+                <button type="button" onclick="document.getElementById('importFileInput').click()" id="btnImportBackup" class="bg-indigo-950/80 hover:bg-indigo-900/90 border border-indigo-500/40 text-indigo-300 py-3 px-3 rounded-xl text-xs font-bold transition flex items-center justify-center gap-1.5 text-center leading-snug">
+                    📤 Backup စာရင်း ပြန်ထည့်ရန်
+                </button>
+                <input type="file" id="importFileInput" accept=".json" class="hidden" onchange="importBackupData(event)">
+            </div>
+        </div>
+
+        <div class="flex gap-3 pt-2">
+            <button onclick="closeModal('settingsModal')" id="btnSetCancel" class="flex-1 bg-slate-800 hover:bg-slate-700 py-3 rounded-xl font-bold text-slate-300">မလုပ်တော့ပါ</button>
+            <button onclick="saveSettings()" id="btnSetSave" class="flex-1 bg-amber-500 hover:bg-amber-600 py-3 rounded-xl font-black text-slate-950 shadow-lg">သိမ်းဆည်းမည်</button>
+        </div>
+    </div>
+</div>
+
+<!-- Receipt Preview Modal -->
+<div id="receiptModal" class="modal">
+    <div class="bg-slate-900 border border-slate-700 w-full max-w-md p-6 rounded-3xl shadow-2xl space-y-4">
+        <div id="receiptArea" class="bg-slate-950 border-4 border-blue-500 p-5 rounded-2xl space-y-3 shadow-inner">
+            <h2 id="rcptHeaderTitle" class="text-lg font-black text-amber-400 text-center pb-2 border-b border-slate-800">Than Zaw (ကိုယ်ပိုင်ချေးငွေလုပ်ငန်း) - ပြေစာ</h2>
+            <div class="flex justify-between text-sm font-extrabold text-slate-200">
+                <span id="rcptLblDate">ရက်စွဲ</span> <strong id="rcptDate" class="text-white"></strong>
+            </div>
+            <div class="flex justify-between text-sm font-extrabold text-slate-200">
+                <span id="rcptLblName">အမည်</span> <strong id="rcptName" class="text-white"></strong>
+            </div>
+            <div class="flex justify-between text-sm font-extrabold text-slate-200">
+                <span id="rcptLblPhone">ဖုန်း</span> <strong id="rcptPhone" class="text-white"></strong>
+            </div>
+            <div class="flex justify-between text-sm font-extrabold text-slate-200">
+                <span id="rcptLblPrincipal">ချေးငွေအရင်း</span> <strong id="rcptPrincipal" class="text-amber-400"></strong>
+            </div>
+            <div class="flex justify-between text-sm font-extrabold text-slate-200">
+                <span id="rcptLblRate">အတိုးနှုန်း</span> <strong id="rcptRate" class="text-white"></strong>
+            </div>
+            <div class="flex justify-between text-sm font-extrabold text-slate-200 border-b border-slate-800 pb-2">
+                <span id="rcptLblInterest">အတိုးငွေ</span> <strong id="rcptInterest" class="text-amber-400"></strong>
+            </div>
+            <div class="flex justify-between text-base font-black text-emerald-400 pt-1">
+                <span id="rcptLblTotal">စုစုပေါင်း ပေးဆပ်ရန်</span> <strong id="rcptTotal"></strong>
+            </div>
+        </div>
+        <div class="flex gap-3 pt-2">
+            <button onclick="closeModal('receiptModal')" id="rcptBtnClose" class="flex-1 bg-slate-800 hover:bg-slate-700 py-3 rounded-xl font-bold text-slate-300">ပိတ်မည်</button>
+            <button onclick="downloadPDFReceipt()" id="rcptBtnShare" class="flex-1 bg-blue-600 hover:bg-blue-700 py-3 rounded-xl font-bold text-white shadow-lg flex items-center justify-center gap-2">📤 PDF ပို့မည်</button>
+        </div>
+    </div>
+</div>
+
+<!-- Delete Confirmation Modal -->
+<div id="deleteConfirmModal" class="modal">
+    <div class="bg-[#1b1f30] border border-rose-500/35 w-full max-w-xs p-6 rounded-3xl shadow-2xl space-y-5 text-center">
+        <div class="w-12 h-12 rounded-2xl bg-rose-500/15 border border-rose-500/30 mx-auto flex items-center justify-center text-2xl text-slate-300">
+            🗑️
+        </div>
+        <div class="space-y-1.5">
+            <h3 id="deleteConfirmTitle" class="text-base font-black text-rose-400 tracking-wide">ဖျက်သိမ်းရန် အတည်ပြုပါ</h3>
+            <p id="deleteConfirmTarget" class="text-xs text-slate-300 font-bold leading-relaxed"></p>
+        </div>
+        <div class="grid grid-cols-2 gap-3 pt-1">
+            <button type="button" onclick="closeModal('deleteConfirmModal')" id="btnDeleteCancel" class="bg-slate-800/90 hover:bg-slate-700 text-slate-200 border border-slate-700 py-2.5 px-3 rounded-xl font-extrabold text-xs transition">မဖျက်တော့ပါ</button>
+            <button type="button" onclick="confirmDeleteBorrower()" id="btnDeleteOk" class="bg-rose-600 hover:bg-rose-700 text-white py-2.5 px-3 rounded-xl font-extrabold text-xs shadow-lg shadow-rose-950/60 transition">ဖျက်မည်</button>
+        </div>
+    </div>
+</div>
+
+<!-- Toast Notification -->
+<div id="toast" class="toast">အောင်မြင်ပါသည်။</div>
+
+<script>
+    const STORAGE_KEY = 'than_zaw_loan_data_v1';
+    const BACKUP_MIRROR_KEY = 'than_zaw_loan_auto_backup_mirror_v1';
+    const SESSION_KEY = 'than_zaw_logged_in_v1';
+
+    // Translations Dictionary
+    const translations = {
+        my: {
+            settings: "ပြင်ဆင်ချက်",
+            tabBorrowers: "👥 ချေးယူများ စာရင်း",
+            tabSummary: "📊 စာရင်းချုပ်",
+            btnAdd: "➕ ငွေချေးသူအသစ် ထည့်မည်",
+            sumActiveCount: "ချေးငွေယူထားသူ စုစုပေါင်း",
+            sumPrincipal: "စုစုပေါင်း အရင်း (ရရန်ကျန်)",
+            sumInterest: "စုစုပေါင်း အတိုး (ရရန်ကျန်)",
+            sumTotal: "စုစုပေါင်း ရရန်ရှိငွေ",
+            monthlyInterestTitle: "လစဉ် အတိုးဝင်ငွေ နှိုင်းယှဉ်ချက်",
+            monthUnit: "လ",
+            noMonthlyData: "လစဉ် အတိုးမှတ်တမ်း မရှိသေးပါ",
+            cardLoanListTitle: "ချေးငွေရယူထားသူများ စာရင်း",
+            cardLoanListSub: "ချေးငွေအရင်း၊ ပေးရန်အတိုး နှင့် စုစုပေါင်း ကြည့်ရှုရန်",
+            cardInterestSplitTitle: "ဒီလ ရမည့် အတိုးစာရင်း",
+            cardInterestSplitSub: "အတိုးနှုန်းအလိုက် ခွဲခြမ်းစိတ်ဖြာ ကြည့်ရှုရန်",
+            rateGroupSuffix: "% အတိုးနှုန်း စာရင်း",
+            dueOverduePrefix: "⚠️ ကျော်လွန်",
+            dueRemainingPrefix: "⏳ ပေးရန်",
+            dueOnDay: "⏰ ဒီနေ့ ပြန်ဆပ်ရမည့်ရက် (၇ ရက်နေ့)",
+            daysUnit: "ရက်",
+            modalTitle: "ငွေချေးသူ အချက်အလက်",
+            lblName: "အမည်",
+            lblPhone: "ဖုန်းနံပါတ်",
+            lblPrincipal: "ချေးငွေပမာဏ",
+            lblRate: "အတိုးနှုန်း (%)",
+            lblDate: "ရက်စွဲ",
+            btnCancel: "ပယ်ဖျက်မည်",
+            btnSave: "သိမ်းဆည်းမည်",
+            setCompanyTitle: "⚙️ အဖွဲ့ & လော့ဂ်အင် ပြင်ဆင်ရန်",
+            setCompanyName: "အဖွဲ့/အစည်း အမည်",
+            setNewUsername: "Username အသစ်",
+            setNewPassword: "Password အသစ်",
+            backupHeader: "💾 စာရင်းများ Backup သိမ်းရန် / ပြန်ထည့်ရန်",
+            btnExportBackup: "📥 စာရင်း Backup ထုတ်သိမ်းရန်",
+            btnImportBackup: "📤 Backup စာရင်း ပြန်ထည့်ရန်",
+            btnSetCancel: "မလုပ်တော့ပါ",
+            btnSetSave: "သိမ်းဆည်းမည်",
+            principalLabel: "အရင်း",
+            interestLabel: "အတိုး",
+            totalLabel: "စုစုပေါင်း",
+            btnEdit: "ပြင်မည်",
+            btnDelete: "ဖျက်မည်",
+            btnReceipt: "📧 ပြေစာ ပို့မည်",
+            statusUnpaid: "⏳ မပေးဆပ်ရသေး",
+            statusPaid: "✅ ပေးဆပ်ပြီး",
+            rcptTitleSuffix: " - ပြေစာ",
+            rcptDate: "ရက်စွဲ",
+            rcptName: "အမည်",
+            rcptPhone: "ဖုန်း",
+            rcptPrincipal: "ချေးငွေအရင်း",
+            rcptRate: "အတိုးနှုန်း",
+            rcptInterest: "အတိုးငွေ",
+            rcptTotal: "စုစုပေါင်း ပေးဆပ်ရန်",
+            rcptClose: "ပိတ်မည်",
+            rcptShare: "📤 PDF ပို့မည်",
+            currency: "ကျပ်",
+            unitPerson: "ဦး",
+            toastAdded: "အချက်အလက် သိမ်းဆည်းပြီးပါပြီ",
+            toastUpdated: "အချက်အလက် ပြင်ဆင်ပြီးပါပြီ",
+            toastDeleted: "ဖျက်ပြီးပါပြီ",
+            toastSettings: "အချက်အလက်များ အောင်မြင်စွာ ပြောင်းလဲပြီးပါပြီ",
+            toastBackupExported: "Backup ဖိုင် ဒေါင်းလုဒ်ဆွဲပြီးပါပြီ",
+            toastBackupImported: "Backup စာရင်းများ အောင်မြင်စွာ ပြန်ထည့်ပြီးပါပြီ",
+            toastBackupError: "Backup ဖိုင် မှားယွင်းနေပါသည်",
+            loginFailed: "အသုံးပြုသူအမည် သို့မဟုတ် စကားဝှက် မှားယွင်းနေပါသည်။",
+            loginWrongBoth: "Username နှင့် Password နှစ်ခုလုံး မှားယွင်းနေပါသည်။",
+            loginWrongUser: "Username မှားယွင်းနေပါသည်။ ပြန်လည်စစ်ဆေးပါ။",
+            loginWrongPass: "Password မှားယွင်းနေပါသည်။ ပြန်လည်စစ်ဆေးပါ။",
+            loginSuccess: "အကောင့်ဝင်ရောက် အောင်မြင်ပါသည်။",
+            emptyList: "စာရင်းမရှိသေးပါ (➕ ခလုတ်နှိပ်၍ စာရင်းအသစ်ထည့်ပါ)",
+            searchPlaceholder: "အမည် (သို့) ဖုန်းနံပါတ် ရိုက်ရှာပါ...",
+            filterAll: "အားလုံး",
+            noSearchResult: "ရှာဖွေထားသော စာရင်း မတွေ့ပါ",
+            confirmDeleteTitle: "ဖျက်သိမ်းရန် အတည်ပြုပါ",
+            confirmDeleteQuestion: "၏ စာရင်းကို အမှန်တကယ် ဖျက်သိမ်းလိုပါသလား?",
+            btnDeleteCancel: "မဖျက်တော့ပါ",
+            btnDeleteOk: "ဖျက်မည်"
+        },
+        en: {
+            settings: "Settings",
+            tabBorrowers: "👥 Borrowers List",
+            tabSummary: "📊 Summary",
+            btnAdd: "➕ Add New Borrower",
+            sumActiveCount: "Active Borrowers",
+            sumPrincipal: "Total Principal (Unpaid)",
+            sumInterest: "Total Interest (Unpaid)",
+            sumTotal: "Total Receivable",
+            monthlyInterestTitle: "Monthly Interest Comparison",
+            monthUnit: "mo",
+            noMonthlyData: "No monthly interest records yet",
+            cardLoanListTitle: "Borrowers Loan Breakdown",
+            cardLoanListSub: "View principal, interest due & total amount",
+            cardInterestSplitTitle: "Monthly Interest Breakdown",
+            cardInterestSplitSub: "Analyze breakdown by interest rates",
+            rateGroupSuffix: "% Interest Rate Accounts",
+            dueOverduePrefix: "⚠️ Overdue",
+            dueRemainingPrefix: "⏳ Due in",
+            dueOnDay: "⏰ Due Today (7th)",
+            daysUnit: "days",
+            modalTitle: "Borrower Information",
+            lblName: "Name",
+            lblPhone: "Phone Number",
+            lblPrincipal: "Principal Amount",
+            lblRate: "Interest Rate (%)",
+            lblDate: "Date",
+            btnCancel: "Cancel",
+            btnSave: "Save",
+            setCompanyTitle: "⚙️ Organization & Login Settings",
+            setCompanyName: "Organization Name",
+            setNewUsername: "New Username",
+            setNewPassword: "New Password",
+            backupHeader: "💾 Backup & Restore Data",
+            btnExportBackup: "📥 Export Backup File",
+            btnImportBackup: "📤 Restore Backup File",
+            btnSetCancel: "Cancel",
+            btnSetSave: "Save Changes",
+            principalLabel: "Principal",
+            interestLabel: "Interest",
+            totalLabel: "Total",
+            btnEdit: "Edit",
+            btnDelete: "Delete",
+            btnReceipt: "📧 Receipt",
+            statusUnpaid: "⏳ Unpaid",
+            statusPaid: "✅ Paid",
+            rcptTitleSuffix: " - Receipt",
+            rcptDate: "Date",
+            rcptName: "Name",
+            rcptPhone: "Phone",
+            rcptPrincipal: "Principal",
+            rcptRate: "Rate",
+            rcptInterest: "Interest",
+            rcptTotal: "Total Due",
+            rcptClose: "Close",
+            rcptShare: "📤 Send PDF",
+            currency: "Ks",
+            unitPerson: "",
+            toastAdded: "Saved successfully",
+            toastUpdated: "Updated successfully",
+            toastDeleted: "Deleted successfully",
+            toastSettings: "Settings updated successfully",
+            toastBackupExported: "Backup file downloaded successfully",
+            toastBackupImported: "Backup data restored successfully",
+            toastBackupError: "Invalid backup file format",
+            loginFailed: "Invalid username or password.",
+            loginWrongBoth: "Both Username and Password are incorrect.",
+            loginWrongUser: "Username is incorrect. Please check again.",
+            loginWrongPass: "Password is incorrect. Please check again.",
+            loginSuccess: "Login successful.",
+            emptyList: "No records yet (Tap ➕ to add a borrower)",
+            searchPlaceholder: "Search by name or phone...",
+            filterAll: "All",
+            noSearchResult: "No matching records found",
+            confirmDeleteTitle: "Confirm Deletion",
+            confirmDeleteQuestion: "'s record will be permanently deleted. Continue?",
+            btnDeleteCancel: "Keep It",
+            btnDeleteOk: "Delete"
+        },
+        ms: {
+            settings: "Tetapan",
+            tabBorrowers: "👥 Senarai Peminjam",
+            tabSummary: "📊 Ringkasan",
+            btnAdd: "➕ Tambah Peminjam",
+            sumActiveCount: "Jumlah Peminjam Aktif",
+            sumPrincipal: "Jumlah Pokok (Belum Bayar)",
+            sumInterest: "Jumlah Faedah (Belum Bayar)",
+            sumTotal: "Jumlah Keseluruhan",
+            monthlyInterestTitle: "Perbandingan Faedah Bulanan",
+            monthUnit: "bln",
+            noMonthlyData: "Tiada rekod faedah bulanan lagi",
+            cardLoanListTitle: "Senarai Peminjam Pinjaman",
+            cardLoanListSub: "Lihat pokok, faedah & jumlah keseluruhan",
+            cardInterestSplitTitle: "Senarai Faedah Bulan Ini",
+            cardInterestSplitSub: "Analisis mengikut kadar faedah",
+            rateGroupSuffix: "% Akaun Kadar Faedah",
+            dueOverduePrefix: "⚠️ Lewat",
+            dueRemainingPrefix: "⏳ Baki",
+            dueOnDay: "⏰ Hari Ini Cukup 7hb",
+            daysUnit: "hari",
+            modalTitle: "Maklumat Peminjam",
+            lblName: "Nama",
+            lblPhone: "Nombor Telefon",
+            lblPrincipal: "Jumlah Pinjaman",
+            lblRate: "Kadar Faedah (%)",
+            lblDate: "Tarikh",
+            btnCancel: "Batal",
+            btnSave: "Simpan",
+            setCompanyTitle: "⚙️ Tetapan Organisasi & Log Masuk",
+            setCompanyName: "Nama Organisasi",
+            setNewUsername: "Nama Pengguna Baru",
+            setNewPassword: "Kata Laluan Baru",
+            backupHeader: "💾 Sandaran & Pulihkan Data",
+            btnExportBackup: "📥 Eksport Fail Sandaran",
+            btnImportBackup: "📤 Pulihkan Fail Sandaran",
+            btnSetCancel: "Batal",
+            btnSetSave: "Simpan",
+            principalLabel: "Pokok",
+            interestLabel: "Faedah",
+            totalLabel: "Jumlah",
+            btnEdit: "Edit",
+            btnDelete: "Padam",
+            btnReceipt: "📧 Resit",
+            statusUnpaid: "⏳ Belum Bayar",
+            statusPaid: "✅ Sudah Bayar",
+            rcptTitleSuffix: " - Resit",
+            rcptDate: "Tarikh",
+            rcptName: "Nama",
+            rcptPhone: "Telefon",
+            rcptPrincipal: "Pokok",
+            rcptRate: "Kadar",
+            rcptInterest: "Faedah",
+            rcptTotal: "Jumlah Perlu Dibayar",
+            rcptClose: "Tutup",
+            rcptShare: "📤 Hantar PDF",
+            currency: "RM",
+            unitPerson: "orang",
+            toastAdded: "Berjaya disimpan",
+            toastUpdated: "Berjaya dikemas kini",
+            toastDeleted: "Berjaya dipadam",
+            toastSettings: "Tetapan berjaya dikemas kini",
+            toastBackupExported: "Fail sandaran berjaya dimuat turun",
+            toastBackupImported: "Data sandaran berjaya dipulihkan",
+            toastBackupError: "Format fail sandaran tidak sah",
+            loginFailed: "Nama pengguna atau kata laluan tidak sah.",
+            loginWrongBoth: "Nama Pengguna dan Kata Laluan kedua-duanya salah.",
+            loginWrongUser: "Nama Pengguna salah. Sila semak semula.",
+            loginWrongPass: "Kata Laluan salah. Sila semak semula.",
+            loginSuccess: "Log masuk berjaya.",
+            emptyList: "Tiada rekod lagi",
+            searchPlaceholder: "Cari nama atau telefon...",
+            filterAll: "Semua",
+            noSearchResult: "Tiada rekod sepadan",
+            confirmDeleteTitle: "Sahkan Pemadaman",
+            confirmDeleteQuestion: " - adakah anda pasti mahu memadam rekod ini?",
+            btnDeleteCancel: "Batal",
+            btnDeleteOk: "Padam"
+        },
+        ne: {
+            settings: "सेटिङ्हरू",
+            tabBorrowers: "👥 ऋणीहरूको सूची",
+            tabSummary: "📊 सारांश",
+            btnAdd: "➕ नयाँ ऋणी थप्नुहोस्",
+            sumActiveCount: "कुल सक्रिय ऋणीहरू",
+            sumPrincipal: "कुल साँवा (बाँकी)",
+            sumInterest: "कुल ब्याज (बाँकी)",
+            sumTotal: "कुल पाउनुपर्ने",
+            monthlyInterestTitle: "मासिक ब्याज तुलना",
+            monthUnit: "महिना",
+            noMonthlyData: "अहिलेसम्म कुनै मासिक ब्याज विवरण छैन",
+            cardLoanListTitle: "ऋण लिनेहरूको विवरण सूची",
+            cardLoanListSub: "साँवा, ब्याज र कुल रकम हेर्नुहोस्",
+            cardInterestSplitTitle: "यो महिनाको ब्याज सूची",
+            cardInterestSplitSub: "ब्याज दर अनुसार विश्लेषण हेर्नुहोस्",
+            rateGroupSuffix: "% ब्याज दर सूची",
+            dueOverduePrefix: "⚠️ ढिलो",
+            dueRemainingPrefix: "⏳ बाँकी",
+            dueOnDay: "⏰ आज ७ गते",
+            daysUnit: "दिन",
+            modalTitle: "ऋणीको विवरण",
+            lblName: "नाम",
+            lblPhone: "फोन नम्बर",
+            lblPrincipal: "ऋण रकम",
+            lblRate: "ब्याज दर (%)",
+            lblDate: "मिति",
+            btnCancel: "रद्द गर्नुहोस्",
+            btnSave: "सुरक्षित गर्नुहोस्",
+            setCompanyTitle: "⚙️ संस्था र लगइन सेटिङ्हरू",
+            setCompanyName: "संस्थाको नाम",
+            setNewUsername: "नयाँ प्रयोगकर्ता नाम",
+            setNewPassword: "नयाँ पासवर्ड",
+            backupHeader: "💾 ब्याकअप र डाटा पुनर्स्थापना",
+            btnExportBackup: "📥 ब्याकअप फाइल सुरक्षित गर्नुहोस्",
+            btnImportBackup: "📤 ब्याकअप फाइल पुनः लोड गर्नुहोस्",
+            btnSetCancel: "रद्द गर्नुहोस्",
+            btnSetSave: "सुरक्षित गर्नुहोस्",
+            principalLabel: "साँवा",
+            interestLabel: "ब्याज",
+            totalLabel: "जम्मा",
+            btnEdit: "सम्पादन",
+            btnDelete: "मेट्नुहोस्",
+            btnReceipt: "📧 रसिद",
+            statusUnpaid: "⏳ तिर्न बाँकी",
+            statusPaid: "✅ तिरिसकेको",
+            rcptTitleSuffix: " - रसिद",
+            rcptDate: "मिति",
+            rcptName: "नाम",
+            rcptPhone: "फोन",
+            rcptPrincipal: "साँवा",
+            rcptRate: "दर",
+            rcptInterest: "ब्याज",
+            rcptTotal: "कुल भुक्तानी",
+            rcptClose: "बन्द",
+            rcptShare: "📤 PDF पठाउनुहोस्",
+            currency: "NPR",
+            unitPerson: "जना",
+            toastAdded: "सफलतापूर्वक सुरक्षित गरियो",
+            toastUpdated: "सफलतापूर्वक अपडेट गरियो",
+            toastDeleted: "सफलतापूर्वक मेटियो",
+            toastSettings: "सेटिङ्हरू सफलतापूर्वक अपडेट गरियो",
+            toastBackupExported: "ब्याकअप फाइल डाउनलोड भयो",
+            toastBackupImported: "ब्याकअप डाटा सफलतापूर्वक लोड भयो",
+            toastBackupError: "गलत ब्याकअप फाइल",
+            loginFailed: "गलत प्रयोगकर्ता नाम वा पासवर्ड।",
+            loginWrongBoth: "प्रयोगकर्ता नाम र पासवर्ड दुवै गलत छन्।",
+            loginWrongUser: "प्रयोगकर्ता नाम गलत छ। कृपया पुनः जाँच गर्नुहोस्।",
+            loginWrongPass: "पासवर्ड गलत छ। कृपया पुनः जाँच गर्नुहोस्।",
+            loginSuccess: "लगइन सफल भयो।",
+            emptyList: "अहिलेसम्म कुनै रेकर्ड छैन",
+            searchPlaceholder: "नाम वा फोन खोज्नुहोस्...",
+            filterAll: "सबै",
+            noSearchResult: "कुनै रेकर्ड फेला परेन",
+            confirmDeleteTitle: "मेटाउने पुष्टि गर्नुहोस्",
+            confirmDeleteQuestion: " को विवरण साँच्चै मेटाउन चाहनुहुन्छ?",
+            btnDeleteCancel: "नहटाउनुहोस्",
+            btnDeleteOk: "मेटाउनुहोस्"
+        },
+        bn: {
+            settings: "সেটিংস",
+            tabBorrowers: "👥 ঋণগ্রহীতার তালিকা",
+            tabSummary: "📊 সারাংশ",
+            btnAdd: "➕ নতুন ঋণগ্রহীতা যোগ করুন",
+            sumActiveCount: "মোট সক্রিয় ঋণগ্রহীতা",
+            sumPrincipal: "মোট মূলধন (বাকি)",
+            sumInterest: "মোট সুদ (বাকি)",
+            sumTotal: "মোট পাওনা",
+            monthlyInterestTitle: "মাসিক সুদের তুলনা",
+            monthUnit: "মাস",
+            noMonthlyData: "এখনও কোনো মাসিক সুদের তথ্য নেই",
+            cardLoanListTitle: "ঋণগ্রহীতাদের বিস্তারিত তালিকা",
+            cardLoanListSub: "মূলধন, সুদ এবং মোট পরিমাণ দেখুন",
+            cardInterestSplitTitle: "এই মাসের প্রাপ্য সুদের তালিকা",
+            cardInterestSplitSub: "সুদের হার অনুযায়ী বিশ্লেষণ দেখুন",
+            rateGroupSuffix: "% সুদের হারের তালিকা",
+            dueOverduePrefix: "⚠️ বিলম্বিত",
+            dueRemainingPrefix: "⏳ বাকি",
+            dueOnDay: "⏰ আজ ৭ তারিখ",
+            daysUnit: "দিন",
+            modalTitle: "ঋণগ্রহীতার তথ্য",
+            lblName: "নাম",
+            lblPhone: "ফোন নম্বর",
+            lblPrincipal: "ঋণের পরিমাণ",
+            lblRate: "সুদের হার (%)",
+            lblDate: "তারিখ",
+            btnCancel: "বাতিল",
+            btnSave: "সংরক্ষণ",
+            setCompanyTitle: "⚙️ প্রতিষ্ঠান ও লগইন সেটিংস",
+            setCompanyName: "প্রতিষ্ঠানের নাম",
+            setNewUsername: "নতুন ইউজারনেম",
+            setNewPassword: "নতুন পাসওয়ার্ড",
+            backupHeader: "💾 ব্যাকআপ ও পুনরুদ্ধার করুন",
+            btnExportBackup: "📥 ব্যাকআপ ফাইল সংরক্ষণ",
+            btnImportBackup: "📤 ব্যাকআপ পুনরুদ্ধার করুন",
+            btnSetCancel: "বাতিল",
+            btnSetSave: "সংরক্ষণ",
+            principalLabel: "মূলধন",
+            interestLabel: "সুদ",
+            totalLabel: "মোট",
+            btnEdit: "সম্পাদনা",
+            btnDelete: "মুছে ফেলুন",
+            btnReceipt: "📧 রসিদ",
+            statusUnpaid: "⏳ অপরিশোধিত",
+            statusPaid: "✅ পরিশোধিত",
+            rcptTitleSuffix: " - রসিদ",
+            rcptDate: "তারিখ",
+            rcptName: "নাম",
+            rcptPhone: "ফোন",
+            rcptPrincipal: "মূলধন",
+            rcptRate: "হার",
+            rcptInterest: "সুদ",
+            rcptTotal: "মোট প্রদেয়",
+            rcptClose: "বন্ধ",
+            rcptShare: "📤 PDF পাঠান",
+            currency: "BDT",
+            unitPerson: "জন",
+            toastAdded: "সফলভাবে সংরক্ষিত হয়েছে",
+            toastUpdated: "সফলভাবে আপডেট করা হয়েছে",
+            toastDeleted: "সফলভাবে মুছে ফেলা হয়েছে",
+            toastSettings: "সেটিংস সফলভাবে আপডেট করা হয়েছে",
+            toastBackupExported: "ব্যাকআপ ফাইল ডাউনলোড হয়েছে",
+            toastBackupImported: "ব্যাকআপ ডাটা পুনরুদ্ধার হয়েছে",
+            toastBackupError: "ভুল ব্যাকআপ ফাইল",
+            loginFailed: "ভুল ইউজারনেম বা পাসওয়ার্ড।",
+            loginWrongBoth: "ইউজারনেম এবং পাসওয়ার্ড উভয়ই ভুল।",
+            loginWrongUser: "ইউজারনেম ভুল হয়েছে। অনুগ্রহ করে আবার দেখুন।",
+            loginWrongPass: "পাসওয়ার্ড ভুল হয়েছে। অনুগ্রহ করে আবার দেখুন।",
+            loginSuccess: "লগইন সফল হয়েছে।",
+            emptyList: "এখনও কোন রেকর্ড নেই",
+            searchPlaceholder: "নাম বা ফোন খুঁজুন...",
+            filterAll: "সব",
+            noSearchResult: "কোনো মিল পাওয়া যায়নি",
+            confirmDeleteTitle: "মুছে ফেলার নিশ্চিতকরণ",
+            confirmDeleteQuestion: " এর হিসাবটি কি সত্যিই মুছে ফেলতে চান?",
+            btnDeleteCancel: "রাখুন",
+            btnDeleteOk: "মুছে ফেলুন"
+        },
+        th: {
+            settings: "การตั้งค่า",
+            tabBorrowers: "👥 รายชื่อผู้กู้",
+            tabSummary: "📊 สรุปยอด",
+            btnAdd: "➕ เพิ่มผู้กู้ใหม่",
+            sumActiveCount: "จำนวนผู้กู้ทั้งหมด",
+            sumPrincipal: "เงินต้นรวม (ค้างชำระ)",
+            sumInterest: "ดอกเบี้ยรวม (ค้างชำระ)",
+            sumTotal: "ยอดรวมที่ต้องชำระ",
+            monthlyInterestTitle: "เปรียบเทียบดอกเบี้ยรายเดือน",
+            monthUnit: "เดือน",
+            noMonthlyData: "ยังไม่มีข้อมูลดอกเบี้ยรายเดือน",
+            cardLoanListTitle: "รายชื่อผู้กู้ยืมเงิน",
+            cardLoanListSub: "ดูเงินต้น ดอกเบี้ยที่ต้องชำระ และยอดรวม",
+            cardInterestSplitTitle: "รายการดอกเบี้ยที่จะได้รับเดือนนี้",
+            cardInterestSplitSub: "วิเคราะห์ตามอัตราดอกเบี้ย",
+            rateGroupSuffix: "% รายการดอกเบี้ย",
+            dueOverduePrefix: "⚠️ เกินกำหนด",
+            dueRemainingPrefix: "⏳ เหลืออีก",
+            dueOnDay: "⏰ ครบกำหนดวันนี้ (วันที่ 7)",
+            daysUnit: "วัน",
+            modalTitle: "ข้อมูลผู้กู้",
+            lblName: "ชื่อ",
+            lblPhone: "เบอร์โทรศัพท์",
+            lblPrincipal: "ยอดเงินต้น",
+            lblRate: "อัตราดอกเบี้ย (%)",
+            lblDate: "วันที่",
+            btnCancel: "ยกเลิก",
+            btnSave: "บันทึก",
+            setCompanyTitle: "⚙️ ตั้งค่าองค์กรและเข้าสู่ระบบ",
+            setCompanyName: "ชื่อองค์กร",
+            setNewUsername: "ชื่อผู้ใช้ใหม่",
+            setNewPassword: "รหัสผ่านใหม่",
+            backupHeader: "💾 สำรองและกู้คืนข้อมูล",
+            btnExportBackup: "📥 ส่งออกไฟล์สำรองข้อมูล",
+            btnImportBackup: "📤 นำเข้าไฟล์สำรองข้อมูล",
+            btnSetCancel: "ยกเลิก",
+            btnSetSave: "บันทึก",
+            principalLabel: "เงินต้น",
+            interestLabel: "ดอกเบี้ย",
+            totalLabel: "รวม",
+            btnEdit: "แก้ไข",
+            btnDelete: "ลบ",
+            btnReceipt: "📧 ใบเสร็จ",
+            statusUnpaid: "⏳ ยังไม่ชำระ",
+            statusPaid: "✅ ชำระแล้ว",
+            rcptTitleSuffix: " - ใบเสร็จ",
+            rcptDate: "วันที่",
+            rcptName: "ชื่อ",
+            rcptPhone: "โทร",
+            rcptPrincipal: "เงินต้น",
+            rcptRate: "อัตรา",
+            rcptInterest: "ดอกเบี้ย",
+            rcptTotal: "ยอดรวมทั้งหมด",
+            rcptClose: "ปิด",
+            rcptShare: "📤 ส่ง PDF",
+            currency: "บาท",
+            unitPerson: "คน",
+            toastAdded: "บันทึกสำเร็จ",
+            toastUpdated: "อัปเดตสำเร็จ",
+            toastDeleted: "ลบสำเร็จ",
+            toastSettings: "อัปเดตการตั้งค่าสำเร็จ",
+            toastBackupExported: "ดาวน์โหลดไฟล์สำรองข้อมูลสำเร็จ",
+            toastBackupImported: "กู้คืนข้อมูลสำรองสำเร็จ",
+            toastBackupError: "ไฟล์สำรองข้อมูลไม่ถูกต้อง",
+            loginFailed: "ชื่อผู้ใช้หรือรหัสผ่านไม่ถูกต้อง",
+            loginWrongBoth: "ทั้งชื่อผู้ใช้และรหัสผ่านไม่ถูกต้อง",
+            loginWrongUser: "ชื่อผู้ใช้ไม่ถูกต้อง กรุณาตรวจสอบอีกครั้ง",
+            loginWrongPass: "รหัสผ่านไม่ถูกต้อง กรุณาตรวจสอบอีกครั้ง",
+            loginSuccess: "เข้าสู่ระบบสำเร็จ",
+            emptyList: "ยังไม่มีรายการ",
+            searchPlaceholder: "ค้นหาชื่อหรือเบอร์โทร...",
+            filterAll: "ทั้งหมด",
+            noSearchResult: "ไม่พบรายการที่ค้นหา",
+            confirmDeleteTitle: "ยืนยันการลบ",
+            confirmDeleteQuestion: " ต้องการลบรายการนี้ใช่หรือไม่?",
+            btnDeleteCancel: "ไม่ลบแล้ว",
+            btnDeleteOk: "ลบเลย"
+        }
+    };
+
+    let currentLang = 'my';
+    let currentFilter = 'all';
+    let currentBreakdownType = 'allLoans';
+    let pendingDeleteIndex = -1;
+    let companyName = "Than Zaw (ကိုယ်ပိုင်ချေးငွေလုပ်ငန်း)";
+    let currentUsername = "admin";
+    let currentPassword = "admin";
+    let lastSavedAt = null;
+    let borrowers = [];
+
+    function loadLocalData() {
+        try {
+            const raw = localStorage.getItem(STORAGE_KEY) || localStorage.getItem(BACKUP_MIRROR_KEY);
+            if (!raw) return;
+            const parsed = JSON.parse(raw);
+            if (parsed.companyName) companyName = parsed.companyName;
+            if (parsed.currentUsername) currentUsername = parsed.currentUsername;
+            if (parsed.currentPassword) currentPassword = parsed.currentPassword;
+            if (parsed.lastSavedAt) lastSavedAt = parsed.lastSavedAt;
+            if (Array.isArray(parsed.borrowers)) {
+                borrowers = parsed.borrowers.map(b => ({ ...b, paid: Boolean(b.paid) }));
+            }
+        } catch (e) {
+            console.error("Error loading local data:", e);
+        }
+    }
+
+    function clearLoginError() {
+        const banner = document.getElementById('loginErrorBanner');
+        if (banner) banner.classList.add('hidden');
+    }
+
+    function toggleLoginPasswordVisibility() {
+        const passInput = document.getElementById('loginPass');
+        if (!passInput) return;
+        passInput.type = passInput.type === 'password' ? 'text' : 'password';
+    }
+
+    function handleLogin(e) {
+        e.preventDefault();
+        const user = document.getElementById('loginUser').value.trim();
+        const pass = document.getElementById('loginPass').value.trim();
+        const t = translations[currentLang];
+        const banner = document.getElementById('loginErrorBanner');
+        const errorText = document.getElementById('loginErrorText');
+
+        const isUserValid = user === currentUsername;
+        const isPassValid = pass === currentPassword;
+
+        if (isUserValid && isPassValid) {
+            clearLoginError();
+            sessionStorage.setItem(SESSION_KEY, 'true');
+            document.getElementById('loginScreen').classList.add('hidden');
+            document.getElementById('appContainer').classList.remove('hidden');
+            document.body.style.alignItems = 'flex-start';
+            showToast(t.loginSuccess);
+        } else {
+            let msg = t.loginWrongBoth;
+            if (!isUserValid && isPassValid) {
+                msg = t.loginWrongUser;
+            } else if (isUserValid && !isPassValid) {
+                msg = t.loginWrongPass;
+            }
+            if (errorText) errorText.innerText = msg;
+            if (banner) banner.classList.remove('hidden');
+        }
+    }
+
+    function updateAutoBackupBadge() {
+        const badge = document.getElementById('autoBackupStatus');
+        if (!badge) return;
+        if (lastSavedAt) {
+            const d = new Date(lastSavedAt);
+            const timeStr = d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+            badge.innerText = `🛡️ Auto-Saved (${timeStr})`;
+        } else {
+            badge.innerText = `🛡️ Auto-Save Ready`;
+        }
+    }
+
+    // Generate High-Resolution PNG Icon (White Square + Gold Money Bag & Coin Stacks)
+    function generateAppIcon() {
+        try {
+            const canvas = document.createElement('canvas');
+            canvas.width = 512;
+            canvas.height = 512;
+            const ctx = canvas.getContext('2d');
+
+            // Crisp White Background
+            ctx.fillStyle = '#ffffff';
+            ctx.fillRect(0, 0, 512, 512);
+
+            ctx.lineCap = 'round';
+            ctx.lineJoin = 'round';
+            ctx.strokeStyle = '#18181b';
+            ctx.lineWidth = 11;
+
+            // --- 1. Gold Money Bag (Right side) ---
+            const bagGrad = ctx.createLinearGradient(220, 140, 440, 430);
+            bagGrad.addColorStop(0, '#fde047');
+            bagGrad.addColorStop(0.5, '#facc15');
+            bagGrad.addColorStop(1, '#eab308');
+            ctx.fillStyle = bagGrad;
+
+            ctx.beginPath();
+            ctx.moveTo(285, 130);
+            ctx.quadraticCurveTo(255, 85, 285, 78);
+            ctx.quadraticCurveTo(310, 95, 325, 75);
+            ctx.quadraticCurveTo(345, 95, 365, 78);
+            ctx.quadraticCurveTo(395, 85, 365, 130);
+            ctx.bezierCurveTo(435, 185, 455, 330, 415, 395);
+            ctx.quadraticCurveTo(325, 425, 235, 395);
+            ctx.bezierCurveTo(195, 330, 215, 185, 285, 130);
+            ctx.closePath();
+            ctx.fill();
+            ctx.stroke();
+
+            // Bag Tie Ribbon / Neck
+            ctx.fillStyle = '#f59e0b';
+            ctx.beginPath();
+            ctx.roundRect(278, 126, 94, 18, 9);
+            ctx.fill();
+            ctx.stroke();
+
+            // Subtle highlight curve on bag
+            ctx.strokeStyle = '#fef9c3';
+            ctx.lineWidth = 8;
+            ctx.beginPath();
+            ctx.arc(335, 275, 78, -0.5, 0.7);
+            ctx.stroke();
+
+            // Bold Dollar Sign ($) inside Bag
+            ctx.fillStyle = '#18181b';
+            ctx.font = '900 112px Inter, Arial, sans-serif';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillText('$', 325, 282);
+
+            // Helper function to draw a 3D Gold Coin Stack
+            function drawCoinStack(x, bottomY, width, height, coinCount) {
+                const topRy = 14;
+                const topY = bottomY - height;
+
+                const stackGrad = ctx.createLinearGradient(x, topY, x + width, bottomY);
+                stackGrad.addColorStop(0, '#fbbf24');
+                stackGrad.addColorStop(1, '#d97706');
+                ctx.fillStyle = stackGrad;
+                ctx.strokeStyle = '#18181b';
+                ctx.lineWidth = 10;
+
+                ctx.beginPath();
+                ctx.moveTo(x, topY);
+                ctx.lineTo(x, bottomY);
+                ctx.ellipse(x + width / 2, bottomY, width / 2, topRy, 0, Math.PI, 0, true);
+                ctx.lineTo(x + width, topY);
+                ctx.closePath();
+                ctx.fill();
+                ctx.stroke();
+
+                if (coinCount > 1) {
+                    const step = height / coinCount;
+                    for (let i = 1; i < coinCount; i++) {
+                        const ridgeY = topY + step * i;
+                        ctx.beginPath();
+                        ctx.ellipse(x + width / 2, ridgeY, width / 2, topRy, 0, 0.15 * Math.PI, 0.85 * Math.PI);
+                        ctx.stroke();
+                    }
+                }
+
+                ctx.fillStyle = '#fde047';
+                ctx.beginPath();
+                ctx.ellipse(x + width / 2, topY, width / 2, topRy, 0, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.stroke();
+            }
+
+            drawCoinStack(86, 402, 74, 232, 1);
+            drawCoinStack(152, 424, 74, 134, 1);
+            drawCoinStack(68, 434, 68, 36, 2);
+
+            const pngUrl = canvas.toDataURL('image/png');
+            document.getElementById('appleTouchIcon').href = pngUrl;
+            document.getElementById('favicon').href = pngUrl;
+        } catch (e) {
+            console.error("Icon generation error:", e);
+        }
+    }
+
+    // Initialize Cloud Sync, Local Storage & Icon on load
+    window.addEventListener('DOMContentLoaded', () => {
+        loadLocalData();
+        document.getElementById('companyTitle').innerText = companyName;
+        generateAppIcon();
+
+        if (sessionStorage.getItem(SESSION_KEY) === 'true') {
+            document.getElementById('loginScreen').classList.add('hidden');
+            document.getElementById('appContainer').classList.remove('hidden');
+            document.body.style.alignItems = 'flex-start';
+        }
+
+        if (typeof window.firebaseAppInit === 'function') {
+            window.firebaseAppInit((cloudData) => {
+                if (cloudData.companyName) companyName = cloudData.companyName;
+                if (cloudData.currentUsername) currentUsername = cloudData.currentUsername;
+                if (cloudData.currentPassword) currentPassword = cloudData.currentPassword;
+                if (cloudData.lastSavedAt) lastSavedAt = cloudData.lastSavedAt;
+                if (Array.isArray(cloudData.borrowers)) {
+                    borrowers = cloudData.borrowers.map(b => ({ ...b, paid: Boolean(b.paid) }));
+                }
+                
+                const serialized = JSON.stringify({
+                    companyName,
+                    currentUsername,
+                    currentPassword,
+                    lastSavedAt,
+                    borrowers
+                });
+                localStorage.setItem(STORAGE_KEY, serialized);
+                localStorage.setItem(BACKUP_MIRROR_KEY, serialized);
+
+                document.getElementById('companyTitle').innerText = companyName;
+                updateAutoBackupBadge();
+                renderBorrowers();
+                updateSummary();
+            });
+        }
+        renderBorrowers();
+        updateSummary();
+    });
+
+    function persistData() {
+        lastSavedAt = new Date().toISOString();
+        const payload = {
+            companyName,
+            currentUsername,
+            currentPassword,
+            lastSavedAt,
+            borrowers
+        };
+        try {
+            const serialized = JSON.stringify(payload);
+            localStorage.setItem(STORAGE_KEY, serialized);
+            localStorage.setItem(BACKUP_MIRROR_KEY, serialized);
+            updateAutoBackupBadge();
+        } catch (e) {
+            console.error("Local save error:", e);
+        }
+        if (typeof window.saveToCloud === 'function') {
+            window.saveToCloud(payload);
+        }
+    }
+
+    function exportBackupData() {
+        const t = translations[currentLang];
+        const backupObj = {
+            app: "ThanZawLoanApp",
+            version: "1.5",
+            exportedAt: new Date().toISOString(),
+            companyName,
+            currentUsername,
+            currentPassword,
+            borrowers
+        };
+        const jsonString = JSON.stringify(backupObj, null, 2);
+        const blob = new Blob([jsonString], { type: "application/json;charset=utf-8" });
+        const dateTag = new Date().toISOString().split('T')[0];
+        const fileName = `Loan_Backup_${dateTag}.json`;
+
+        const backupFile = new File([blob], fileName, { type: "application/json" });
+        if (navigator.canShare && navigator.canShare({ files: [backupFile] })) {
+            navigator.share({
+                title: fileName,
+                files: [backupFile]
+            }).then(() => {
+                showToast(t.toastBackupExported);
+            }).catch((err) => {
+                if (err && err.name !== 'AbortError') {
+                    triggerBlobDownload(blob, fileName, t.toastBackupExported);
+                }
+            });
+            return;
+        }
+
+        triggerBlobDownload(blob, fileName, t.toastBackupExported);
+    }
+
+    function triggerBlobDownload(blob, fileName, toastMsg) {
+        const url = URL.createObjectURL(blob);
+        const downloadAnchor = document.createElement('a');
+        downloadAnchor.href = url;
+        downloadAnchor.download = fileName;
+        downloadAnchor.style.display = 'none';
+        document.body.appendChild(downloadAnchor);
+        downloadAnchor.click();
+        setTimeout(() => {
+            document.body.removeChild(downloadAnchor);
+            URL.revokeObjectURL(url);
+        }, 1000);
+        showToast(toastMsg);
+    }
+
+    function importBackupData(event) {
+        const file = event.target.files[0];
+        const t = translations[currentLang];
+        if (!file) return;
+
+        const reader = new FileReader();
+        reader.onload = function(e) {
+            try {
+                const imported = JSON.parse(e.target.result);
+                if (imported && Array.isArray(imported.borrowers)) {
+                    borrowers = imported.borrowers.map(b => ({ ...b, paid: Boolean(b.paid) }));
+                    if (imported.companyName) {
+                        companyName = imported.companyName;
+                        document.getElementById('companyTitle').innerText = companyName;
+                        document.getElementById('inputCompanyName').value = companyName;
+                    }
+                    if (imported.currentUsername) {
+                        currentUsername = imported.currentUsername;
+                        document.getElementById('inputNewUsername').value = currentUsername;
+                    }
+                    if (imported.currentPassword) {
+                        currentPassword = imported.currentPassword;
+                        document.getElementById('inputNewPassword').value = currentPassword;
+                    }
+                    persistData();
+                    renderBorrowers();
+                    updateSummary();
+                    showToast(t.toastBackupImported);
+                    closeModal('settingsModal');
+                } else {
+                    showToast(t.toastBackupError);
+                }
+            } catch (err) {
+                showToast(t.toastBackupError);
+            }
+            event.target.value = '';
+        };
+        reader.readAsText(file);
+    }
+
+    function showToast(message) {
+        const toast = document.getElementById('toast');
+        toast.innerText = message;
+        toast.classList.add('show');
+        setTimeout(() => toast.classList.remove('show'), 2500);
+    }
+
+    function changeLanguage() {
+        currentLang = document.getElementById('langSelect').value;
+        const t = translations[currentLang];
+        
+        document.getElementById('lblSettings').innerText = t.settings;
+        document.getElementById('tabSummary').innerText = t.tabSummary;
+        document.getElementById('btnAddBorrower').innerText = t.btnAdd;
+        document.getElementById('lblSumActiveCount').innerText = t.sumActiveCount;
+        document.getElementById('lblSumTotalPrincipal').innerText = t.sumPrincipal;
+        document.getElementById('lblSumTotalInterest').innerText = t.sumInterest;
+        document.getElementById('lblSumTotalReceivable').innerText = t.sumTotal;
+        document.getElementById('lblMonthlyInterestTitle').innerHTML = `<span>📈</span> ${t.monthlyInterestTitle}`;
+        document.getElementById('cardLoanListTitle').innerText = t.cardLoanListTitle;
+        document.getElementById('cardLoanListSub').innerText = t.cardLoanListSub;
+        document.getElementById('cardInterestSplitTitle').innerText = t.cardInterestSplitTitle;
+        document.getElementById('cardInterestSplitSub').innerText = t.cardInterestSplitSub;
+        document.getElementById('btnCloseBreakdown').innerText = t.rcptClose;
+        document.getElementById('modalTitle').innerText = t.modalTitle;
+        document.getElementById('lblModalName').innerText = t.lblName;
+        document.getElementById('lblModalPhone').innerText = t.lblPhone;
+        document.getElementById('lblModalPrincipal').innerText = t.lblPrincipal;
+        document.getElementById('lblModalRate').innerText = t.lblRate;
+        document.getElementById('lblModalDate').innerText = t.lblDate;
+        document.getElementById('btnCancelModal').innerText = t.btnCancel;
+        document.getElementById('btnSaveModal').innerText = t.btnSave;
+        
+        document.getElementById('lblSetTitle').innerText = t.setCompanyTitle;
+        document.getElementById('lblSetCompanyName').innerText = t.setCompanyName;
+        document.getElementById('lblSetUsername').innerText = t.setNewUsername;
+        document.getElementById('lblSetPassword').innerText = t.setNewPassword;
+        document.getElementById('lblBackupHeader').innerText = t.backupHeader;
+        document.getElementById('btnExportBackup').innerText = t.btnExportBackup;
+        document.getElementById('btnImportBackup').innerText = t.btnImportBackup;
+        document.getElementById('btnSetCancel').innerText = t.btnSetCancel;
+        document.getElementById('btnSetSave').innerText = t.btnSetSave;
+        
+        document.getElementById('rcptLblDate').innerText = t.rcptDate;
+        document.getElementById('rcptLblName').innerText = t.rcptName;
+        document.getElementById('rcptLblPhone').innerText = t.rcptPhone;
+        document.getElementById('rcptLblPrincipal').innerText = t.rcptPrincipal;
+        document.getElementById('rcptLblRate').innerText = t.rcptRate;
+        document.getElementById('rcptLblInterest').innerText = t.rcptInterest;
+        document.getElementById('rcptLblTotal').innerText = t.rcptTotal;
+        document.getElementById('rcptBtnClose').innerText = t.rcptClose;
+        document.getElementById('rcptBtnShare').innerText = t.rcptShare;
+
+        const searchEl = document.getElementById('searchInput');
+        if (searchEl) searchEl.placeholder = t.searchPlaceholder;
+        document.getElementById('filterAll').innerText = t.filterAll;
+        document.getElementById('filterUnpaid').innerText = t.statusUnpaid;
+        document.getElementById('filterPaid').innerText = t.statusPaid;
+        document.getElementById('deleteConfirmTitle').innerText = t.confirmDeleteTitle;
+        document.getElementById('btnDeleteCancel').innerText = t.btnDeleteCancel;
+        document.getElementById('btnDeleteOk').innerText = t.btnDeleteOk;
+
+        renderBorrowers();
+        updateSummary();
+    }
+
+    function setFilterStatus(status) {
+        currentFilter = status;
+        const activeClass = "py-1.5 px-2 rounded-lg text-xs font-extrabold bg-emerald-600 text-white transition";
+        const inactiveClass = "py-1.5 px-2 rounded-lg text-xs font-bold bg-slate-800/90 text-slate-300 border border-slate-700 transition";
+        document.getElementById('filterAll').className = status === 'all' ? activeClass : inactiveClass;
+        document.getElementById('filterUnpaid').className = status === 'unpaid' ? activeClass : inactiveClass;
+        document.getElementById('filterPaid').className = status === 'paid' ? activeClass : inactiveClass;
+        renderBorrowers();
+    }
+
+    function clearSearch() {
+        const searchEl = document.getElementById('searchInput');
+        if (searchEl) searchEl.value = '';
+        renderBorrowers();
+    }
+
+    function switchTab(tab) {
+        const btnB = document.getElementById('tabBorrowers');
+        const btnS = document.getElementById('tabSummary');
+        const mainC = document.getElementById('mainContent');
+        const sumV = document.getElementById('summaryView');
+
+        if (tab === 'borrowers') {
+            btnB.className = "py-3 px-4 rounded-xl font-bold text-sm bg-blue-600 text-white shadow-lg transition";
+            btnS.className = "py-3 px-4 rounded-xl font-bold text-sm bg-slate-800 text-slate-300 border border-slate-700 transition";
+            mainC.classList.remove('hidden');
+            sumV.classList.add('hidden');
+            renderBorrowers();
+        } else {
+            btnS.className = "py-3 px-4 rounded-xl font-bold text-sm bg-blue-600 text-white shadow-lg transition";
+            btnB.className = "py-3 px-4 rounded-xl font-bold text-sm bg-slate-800 text-slate-300 border border-slate-700 transition";
+            mainC.classList.add('hidden');
+            sumV.classList.remove('hidden');
+            updateSummary();
+        }
+    }
+
+    function getTargetSeventhDate(dateStr) {
+        if (!dateStr) return null;
+        const parts = dateStr.split('-');
+        if (parts.length !== 3) return null;
+        const year = parseInt(parts[0], 10);
+        const monthIndex = parseInt(parts[1], 10) - 1; // 0-based month
+        const day = parseInt(parts[2], 10);
+        if (isNaN(year) || isNaN(monthIndex) || isNaN(day)) return null;
+
+        // Always target the 7th of the following month from the loan start date
+        return new Date(year, monthIndex + 1, 7);
+    }
+
+    function getDueAlertBadgeHtml(dateStr, isPaid, t) {
+        if (isPaid || !dateStr) return '';
+        const dueDate = getTargetSeventhDate(dateStr);
+        if (!dueDate || isNaN(dueDate.getTime())) return '';
+
+        const now = new Date();
+        const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+        const diffDays = Math.floor((today.getTime() - dueDate.getTime()) / (1000 * 60 * 60 * 24));
+
+        if (diffDays > 0) {
+            return `<span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-black bg-red-600/30 text-red-200 border border-red-500 shadow-sm">${t.dueOverduePrefix} +${diffDays} ${t.daysUnit}</span>`;
+        } else if (diffDays === 0) {
+            return `<span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-black bg-amber-500/20 text-amber-300 border border-amber-500/40">${t.dueOnDay}</span>`;
+        } else {
+            const remainingDays = Math.abs(diffDays);
+            return `<span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-extrabold bg-sky-500/15 text-sky-300 border border-sky-500/30">${t.dueRemainingPrefix} -${remainingDays} ${t.daysUnit}</span>`;
+        }
+    }
+
+    function getDueDateString(dateStr) {
+        const dueDate = getTargetSeventhDate(dateStr);
+        if (!dueDate || isNaN(dueDate.getTime())) return dateStr || '-';
+        const y = dueDate.getFullYear();
+        const m = String(dueDate.getMonth() + 1).padStart(2, '0');
+        const d = String(dueDate.getDate()).padStart(2, '0');
+        return `${y}-${m}-${d}`;
+    }
+
+    function renderBorrowers() {
+        const container = document.getElementById('borrowersList');
+        const t = translations[currentLang];
+        const searchEl = document.getElementById('searchInput');
+        const clearBtn = document.getElementById('clearSearchBtn');
+        const query = searchEl ? searchEl.value.trim().toLowerCase() : '';
+
+        if (clearBtn) {
+            if (query.length > 0) clearBtn.classList.remove('hidden');
+            else clearBtn.classList.add('hidden');
+        }
+
+        container.innerHTML = '';
+
+        if (borrowers.length === 0) {
+            container.innerHTML = `<div class="text-center py-8 text-slate-500 font-bold text-sm">${t.emptyList}</div>`;
+            return;
+        }
+
+        let matchCount = 0;
+        borrowers.forEach((b, idx) => {
+            const isPaid = Boolean(b.paid);
+            if (currentFilter === 'unpaid' && isPaid) return;
+            if (currentFilter === 'paid' && !isPaid) return;
+
+            if (query) {
+                const nameMatch = (b.name || '').toLowerCase().includes(query);
+                const phoneMatch = (b.phone || '').toLowerCase().includes(query);
+                if (!nameMatch && !phoneMatch) return;
+            }
+
+            matchCount++;
+            const interest = (b.principal * b.rate) / 100;
+            const total = b.principal + interest;
+            const dueBadge = getDueAlertBadgeHtml(b.date, isPaid, t);
+            const dueDateStr = getDueDateString(b.date);
+
+            const card = document.createElement('div');
+            card.className = isPaid
+                ? "bg-slate-900/70 border border-emerald-500/40 p-4 rounded-2xl shadow-xl space-y-3 opacity-85 transition"
+                : "bg-slate-800/90 border border-slate-700 p-4 rounded-2xl shadow-xl space-y-3 transition";
+            card.innerHTML = `
+                <div class="flex justify-between items-start gap-2">
+                    <div class="space-y-1">
+                        <h3 class="text-white font-black text-base ${isPaid ? 'line-through text-slate-400' : ''}">${b.name}</h3>
+                        ${dueBadge ? `<div>${dueBadge}</div>` : ''}
+                    </div>
+                    <button onclick="togglePaidStatus(${idx})" class="px-2.5 py-1 rounded-full text-xs font-extrabold shrink-0 transition ${isPaid ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/40' : 'bg-amber-500/20 text-amber-300 border border-amber-500/40'}">
+                        ${isPaid ? t.statusPaid : t.statusUnpaid}
+                    </button>
+                </div>
+                <div class="flex justify-between items-center text-xs text-slate-300 font-bold">
+                    <span>📱 ${b.phone || '-'}</span>
+                    <span class="text-slate-400">${b.date} → <strong class="text-amber-300">📅 ${dueDateStr}</strong></span>
+                </div>
+                <div class="grid grid-cols-2 gap-2 text-sm pt-1 border-t border-slate-700/60">
+                    <div><span class="text-slate-400 font-bold">${t.principalLabel}</span> <strong class="text-white">${b.principal.toLocaleString()} ${t.currency}</strong></div>
+                    <div><span class="text-slate-400 font-bold">${t.interestLabel} (${b.rate}%)</span> <strong class="text-amber-400">${interest.toLocaleString()} ${t.currency}</strong></div>
+                </div>
+                <div class="flex justify-between items-center pt-2 border-t border-slate-700/60">
+                    <span class="text-slate-300 font-extrabold">${t.totalLabel}</span>
+                    <strong class="${isPaid ? 'text-slate-400 line-through' : 'text-emerald-400'} text-base">${total.toLocaleString()} ${t.currency}</strong>
+                </div>
+                <div class="grid grid-cols-3 gap-2 pt-2">
+                    <button onclick="editBorrower(${idx})" class="bg-slate-700 hover:bg-slate-600 text-white py-2 rounded-xl text-xs font-bold transition">${t.btnEdit}</button>
+                    <button onclick="deleteBorrower(${idx})" class="bg-red-500/20 hover:bg-red-500/30 text-red-400 py-2 rounded-xl text-xs font-bold transition">${t.btnDelete}</button>
+                    <button onclick="openReceipt(${idx})" class="bg-blue-600 hover:bg-blue-700 text-white py-2 rounded-xl text-xs font-bold transition">${t.btnReceipt}</button>
+                </div>
+            `;
+            container.appendChild(card);
+        });
+
+        if (matchCount === 0) {
+            container.innerHTML = `<div class="text-center py-8 text-slate-500 font-bold text-sm">${t.noSearchResult}</div>`;
+        }
+    }
+
+    function openAddModal() {
+        document.getElementById('editIndex').value = -1;
+        document.getElementById('inputName').value = '';
+        document.getElementById('inputPhone').value = '';
+        document.getElementById('inputPrincipal').value = '';
+        document.getElementById('inputRate').value = '';
+        document.getElementById('inputDate').value = new Date().toISOString().split('T')[0];
+        document.getElementById('borrowerModal').classList.add('active');
+    }
+
+    function editBorrower(idx) {
+        const b = borrowers[idx];
+        document.getElementById('editIndex').value = idx;
+        document.getElementById('inputName').value = b.name;
+        document.getElementById('inputPhone').value = b.phone;
+        document.getElementById('inputPrincipal').value = b.principal;
+        document.getElementById('inputRate').value = b.rate;
+        document.getElementById('inputDate').value = b.date;
+        document.getElementById('borrowerModal').classList.add('active');
+    }
+
+    function saveBorrower() {
+        const idx = parseInt(document.getElementById('editIndex').value);
+        const name = document.getElementById('inputName').value.trim();
+        const phone = document.getElementById('inputPhone').value.trim() || '-';
+        const principal = parseFloat(document.getElementById('inputPrincipal').value) || 0;
+        const rate = parseFloat(document.getElementById('inputRate').value) || 0;
+        const date = document.getElementById('inputDate').value || new Date().toISOString().split('T')[0];
+        const t = translations[currentLang];
+
+        if (!name || principal <= 0) {
+            showToast("ကျေးဇူးပြု၍ အမည်နှင့် ငွေပမာဏ ဖြည့်ပါ။");
+            return;
+        }
+
+        if (idx === -1) {
+            borrowers.push({ name, phone, principal, rate, date, paid: false });
+            showToast(t.toastAdded);
+        } else {
+            const prevPaid = Boolean(borrowers[idx].paid);
+            borrowers[idx] = { name, phone, principal, rate, date, paid: prevPaid };
+            showToast(t.toastUpdated);
+        }
+
+        persistData();
+        closeModal('borrowerModal');
+        renderBorrowers();
+        updateSummary();
+    }
+
+    function deleteBorrower(idx) {
+        const t = translations[currentLang];
+        const b = borrowers[idx];
+        if (!b) return;
+        pendingDeleteIndex = idx;
+        document.getElementById('deleteConfirmTitle').innerText = t.confirmDeleteTitle;
+        document.getElementById('deleteConfirmTarget').innerText = `"${b.name}" ${t.confirmDeleteQuestion}`;
+        document.getElementById('btnDeleteCancel').innerText = t.btnDeleteCancel;
+        document.getElementById('btnDeleteOk').innerText = t.btnDeleteOk;
+        document.getElementById('deleteConfirmModal').classList.add('active');
+    }
+
+    function confirmDeleteBorrower() {
+        if (pendingDeleteIndex < 0 || pendingDeleteIndex >= borrowers.length) {
+            closeModal('deleteConfirmModal');
+            return;
+        }
+        const t = translations[currentLang];
+        borrowers.splice(pendingDeleteIndex, 1);
+        pendingDeleteIndex = -1;
+        closeModal('deleteConfirmModal');
+        persistData();
+        showToast(t.toastDeleted);
+        renderBorrowers();
+        updateSummary();
+    }
+
+    function togglePaidStatus(idx) {
+        borrowers[idx].paid = !Boolean(borrowers[idx].paid);
+        persistData();
+        renderBorrowers();
+        updateSummary();
+    }
+
+    function renderMonthlyInterestHistory(t) {
+        const listEl = document.getElementById('monthlyInterestHistoryList');
+        const countBadge = document.getElementById('monthlyInterestMonthCount');
+        if (!listEl) return;
+
+        const monthMap = {};
+        borrowers.forEach(b => {
+            const dueDate = getTargetSeventhDate(b.date);
+            if (!dueDate || isNaN(dueDate.getTime())) return;
+            const y = dueDate.getFullYear();
+            const m = String(dueDate.getMonth() + 1).padStart(2, '0');
+            const key = `${y}-${m}`;
+            const p = Number(b.principal) || 0;
+            const interest = (p * (Number(b.rate) || 0)) / 100;
+
+            if (!monthMap[key]) {
+                monthMap[key] = { key, unpaidInterest: 0, paidInterest: 0, totalInterest: 0, count: 0 };
+            }
+            monthMap[key].count += 1;
+            monthMap[key].totalInterest += interest;
+            if (b.paid) monthMap[key].paidInterest += interest;
+            else monthMap[key].unpaidInterest += interest;
+        });
+
+        const sortedKeys = Object.keys(monthMap).sort().reverse();
+        if (countBadge) {
+            countBadge.innerText = `${sortedKeys.length} ${t.monthUnit}`;
+        }
+
+        if (sortedKeys.length === 0) {
+            listEl.innerHTML = `<div class="text-center py-4 text-slate-400 text-xs font-bold">${t.noMonthlyData}</div>`;
+            return;
+        }
+
+        const maxInterest = Math.max(...sortedKeys.map(k => monthMap[k].totalInterest), 1);
+
+        listEl.innerHTML = sortedKeys.map((key, idx) => {
+            const item = monthMap[key];
+            const barWidth = Math.min(100, Math.max(8, Math.round((item.totalInterest / maxInterest) * 100)));
+            let diffHtml = '';
+
+            if (idx < sortedKeys.length - 1) {
+                const prevItem = monthMap[sortedKeys[idx + 1]];
+                const diff = item.totalInterest - prevItem.totalInterest;
+                if (diff > 0) {
+                    diffHtml = `<span class="text-[11px] font-extrabold text-emerald-400 bg-emerald-500/10 border border-emerald-500/25 px-2 py-0.5 rounded-full">▲ +${diff.toLocaleString()} ${t.currency}</span>`;
+                } else if (diff < 0) {
+                    diffHtml = `<span class="text-[11px] font-extrabold text-rose-400 bg-rose-500/10 border border-rose-500/25 px-2 py-0.5 rounded-full">▼ ${diff.toLocaleString()} ${t.currency}</span>`;
+                } else {
+                    diffHtml = `<span class="text-[11px] font-bold text-slate-400 bg-slate-900 border border-slate-700 px-2 py-0.5 rounded-full">= 0 ${t.currency}</span>`;
+                }
+            }
+
+            return `
+                <div class="bg-slate-900/90 border border-slate-700/80 rounded-xl p-3 space-y-2">
+                    <div class="flex justify-between items-center gap-2 flex-wrap">
+                        <div class="flex items-center gap-2">
+                            <span class="text-white font-black text-xs">📅 ${item.key}</span>
+                            <span class="text-[11px] text-slate-400 font-bold">(${item.count}${t.unitPerson ? ' ' + t.unitPerson : ''})</span>
+                        </div>
+                        ${diffHtml}
+                    </div>
+                    <div class="flex justify-between items-baseline text-xs">
+                        <span class="text-slate-400 font-bold">${t.interestLabel}</span>
+                        <span class="text-amber-400 font-black text-sm">${item.totalInterest.toLocaleString()} ${t.currency}</span>
+                    </div>
+                    <div class="w-full h-1.5 bg-slate-800 rounded-full overflow-hidden">
+                        <div class="h-full bg-gradient-to-r from-amber-400 to-orange-500 rounded-full" style="width: ${barWidth}%"></div>
+                    </div>
+                    <div class="flex justify-between text-[11px] font-bold text-slate-400 pt-0.5">
+                        <span>${t.statusUnpaid}: <strong class="text-amber-300">${item.unpaidInterest.toLocaleString()}</strong></span>
+                        <span>${t.statusPaid}: <strong class="text-emerald-400">${item.paidInterest.toLocaleString()}</strong></span>
+                    </div>
+                </div>
+            `;
+        }).join('');
+    }
+
+    function updateSummary() {
+        const t = translations[currentLang];
+        let activeCount = 0;
+        let totalP = 0;
+        let totalI = 0;
+
+        borrowers.forEach(b => {
+            const p = Number(b.principal) || 0;
+            const i = (p * (Number(b.rate) || 0)) / 100;
+            if (!b.paid) {
+                activeCount++;
+                totalP += p;
+                totalI += i;
+            }
+        });
+
+        const totalAll = totalP + totalI;
+        const unitStr = t.unitPerson ? ` ${t.unitPerson}` : '';
+        const countLabel = `${activeCount}${unitStr}`;
+
+        // Update live borrower counts across tab, quick card badge, and summary view
+        const tabB = document.getElementById('tabBorrowers');
+        if (tabB) tabB.innerText = `${t.tabBorrowers} (${countLabel})`;
+        const activeBadge = document.getElementById('activeBorrowersBadge');
+        if (activeBadge) activeBadge.innerText = countLabel;
+        const sumActiveEl = document.getElementById('sumActiveCount');
+        if (sumActiveEl) sumActiveEl.innerText = countLabel;
+
+        document.getElementById('sumPrincipal').innerText = `${totalP.toLocaleString()} ${t.currency}`;
+        document.getElementById('sumInterest').innerText = `${totalI.toLocaleString()} ${t.currency}`;
+        document.getElementById('sumTotal').innerText = `${totalAll.toLocaleString()} ${t.currency}`;
+
+        renderMonthlyInterestHistory(t);
+    }
+
+    function openBreakdownModal(type) {
+        currentBreakdownType = type;
+        const t = translations[currentLang];
+        const titleEl = document.getElementById('breakdownModalTitle');
+        const contentEl = document.getElementById('breakdownModalContent');
+        const pdfBtn = document.getElementById('btnExportLoansPDF');
+        contentEl.innerHTML = '';
+
+        const activeBorrowers = borrowers.filter(b => !b.paid);
+
+        if (type === 'allLoans') {
+            titleEl.innerText = `💳 ${t.cardLoanListTitle} (${activeBorrowers.length}${t.unitPerson ? ' ' + t.unitPerson : ''})`;
+            if (activeBorrowers.length > 0) pdfBtn.classList.remove('hidden');
+            else pdfBtn.classList.add('hidden');
+
+            if (activeBorrowers.length === 0) {
+                contentEl.innerHTML = `<div class="text-center py-6 text-slate-400 text-sm font-bold">${t.emptyList}</div>`;
+            } else {
+                let sumP = 0, sumI = 0, sumAll = 0;
+                const rowsHtml = activeBorrowers.map((b, idx) => {
+                    const p = Number(b.principal) || 0;
+                    const i = (p * (Number(b.rate) || 0)) / 100;
+                    const tot = p + i;
+                    sumP += p;
+                    sumI += i;
+                    sumAll += tot;
+                    return `
+                        <tr class="border-b border-slate-800/80 text-xs">
+                            <td class="py-2.5 px-1.5 text-slate-400 font-bold">${idx + 1}</td>
+                            <td class="py-2.5 px-1.5 text-white font-extrabold">${b.name}</td>
+                            <td class="py-2.5 px-1.5 text-right text-amber-300 font-bold">${p.toLocaleString()}</td>
+                            <td class="py-2.5 px-1.5 text-right text-rose-400 font-bold">${i.toLocaleString()}</td>
+                            <td class="py-2.5 px-1.5 text-right text-emerald-400 font-black">${tot.toLocaleString()}</td>
+                        </tr>
+                    `;
+                }).join('');
+
+                contentEl.innerHTML = `
+                    <div class="overflow-x-auto bg-slate-950/90 border border-slate-800 rounded-2xl p-2">
+                        <table class="w-full text-left border-collapse">
+                            <thead>
+                                <tr class="border-b border-slate-700 text-[11px] text-slate-400 font-extrabold">
+                                    <th class="py-2 px-1.5">#</th>
+                                    <th class="py-2 px-1.5">${t.lblName}</th>
+                                    <th class="py-2 px-1.5 text-right">${t.principalLabel}</th>
+                                    <th class="py-2 px-1.5 text-right">${t.interestLabel}</th>
+                                    <th class="py-2 px-1.5 text-right">${t.totalLabel}</th>
+                                </tr>
+                            </thead>
+                            <tbody>${rowsHtml}</tbody>
+                            <tfoot>
+                                <tr class="bg-slate-900 text-xs font-black">
+                                    <td colspan="2" class="py-2.5 px-1.5 text-slate-200">${t.totalLabel} (${activeBorrowers.length}${t.unitPerson ? ' ' + t.unitPerson : ''})</td>
+                                    <td class="py-2.5 px-1.5 text-right text-amber-400">${sumP.toLocaleString()}</td>
+                                    <td class="py-2.5 px-1.5 text-right text-rose-400">${sumI.toLocaleString()}</td>
+                                    <td class="py-2.5 px-1.5 text-right text-emerald-400">${sumAll.toLocaleString()}</td>
+                                </tr>
+                            </tfoot>
+                        </table>
+                    </div>
+                `;
+            }
+        } else if (type === 'interestSplit') {
+            titleEl.innerText = `📊 ${t.cardInterestSplitTitle}`;
+            if (activeBorrowers.length > 0) pdfBtn.classList.remove('hidden');
+            else pdfBtn.classList.add('hidden');
+
+            if (activeBorrowers.length === 0) {
+                contentEl.innerHTML = `<div class="text-center py-6 text-slate-400 text-sm font-bold">${t.emptyList}</div>`;
+            } else {
+                const groups = {};
+                let grandTotalInterest = 0;
+
+                activeBorrowers.forEach(b => {
+                    const rateKey = Number(b.rate) || 0;
+                    const p = Number(b.principal) || 0;
+                    const i = (p * rateKey) / 100;
+                    grandTotalInterest += i;
+                    if (!groups[rateKey]) {
+                        groups[rateKey] = { rate: rateKey, items: [], sumP: 0, sumI: 0 };
+                    }
+                    groups[rateKey].items.push({ name: b.name, principal: p, interest: i });
+                    groups[rateKey].sumP += p;
+                    groups[rateKey].sumI += i;
+                });
+
+                const sortedRates = Object.keys(groups).map(Number).sort((a, b) => a - b);
+
+                let html = `
+                    <div class="bg-amber-500/15 border border-amber-500/40 rounded-2xl p-3.5 flex justify-between items-center">
+                        <span class="text-amber-300 font-extrabold text-xs">${t.sumInterest}</span>
+                        <span class="text-amber-400 font-black text-lg">${grandTotalInterest.toLocaleString()} ${t.currency}</span>
+                    </div>
+                `;
+
+                sortedRates.forEach(r => {
+                    const g = groups[r];
+                    const itemsHtml = g.items.map(item => `
+                        <div class="flex justify-between items-center text-xs py-1.5 border-t border-slate-800/80">
+                            <span class="text-slate-200 font-bold">${item.name} <span class="text-slate-400 font-normal">(${item.principal.toLocaleString()} × ${r}%)</span></span>
+                            <span class="text-amber-400 font-extrabold">${item.interest.toLocaleString()} ${t.currency}</span>
+                        </div>
+                    `).join('');
+
+                    html += `
+                        <div class="bg-slate-950/90 border border-slate-800 rounded-2xl p-3.5 space-y-2">
+                            <div class="flex justify-between items-center">
+                                <span class="text-white font-black text-sm">${r}${t.rateGroupSuffix}</span>
+                                <span class="bg-slate-800 text-slate-300 text-xs font-extrabold px-2.5 py-0.5 rounded-full">${g.items.length}${t.unitPerson ? ' ' + t.unitPerson : ''}</span>
+                            </div>
+                            <div class="flex justify-between items-center text-xs font-bold pb-1">
+                                <span class="text-slate-400">${t.principalLabel} <strong class="text-white">${g.sumP.toLocaleString()} ${t.currency}</strong></span>
+                                <span class="text-slate-400">${t.interestLabel} <strong class="text-amber-400">${g.sumI.toLocaleString()} ${t.currency}</strong></span>
+                            </div>
+                            <div>${itemsHtml}</div>
+                        </div>
+                    `;
+                });
+
+                contentEl.innerHTML = html;
+            }
+        }
+
+        document.getElementById('breakdownModal').classList.add('active');
+    }
+
+    function handleBreakdownPDFExport() {
+        if (currentBreakdownType === 'interestSplit') {
+            exportMonthlyInterestPDF();
+        } else {
+            exportAllLoansPDF();
+        }
+    }
+
+    function renderCanvasToMultiPagePDF(canvas) {
+        const { jsPDF } = window.jspdf;
+        const pdf = new jsPDF('p', 'mm', 'a4');
+        const marginMm = 10;
+        const imgWidthMm = 190;
+        const pageHeightMm = 277;
+
+        const pxPerMm = canvas.width / imgWidthMm;
+        const pageHeightPx = Math.floor(pageHeightMm * pxPerMm);
+
+        let offsetPx = 0;
+        let pageIndex = 0;
+
+        while (offsetPx < canvas.height) {
+            const sliceHeightPx = Math.min(pageHeightPx, canvas.height - offsetPx);
+            const sliceCanvas = document.createElement('canvas');
+            sliceCanvas.width = canvas.width;
+            sliceCanvas.height = sliceHeightPx;
+
+            const sliceCtx = sliceCanvas.getContext('2d');
+            sliceCtx.fillStyle = '#ffffff';
+            sliceCtx.fillRect(0, 0, sliceCanvas.width, sliceCanvas.height);
+            sliceCtx.drawImage(
+                canvas,
+                0, offsetPx, canvas.width, sliceHeightPx,
+                0, 0, canvas.width, sliceHeightPx
+            );
+
+            if (pageIndex > 0) {
+                pdf.addPage();
+            }
+
+            const sliceHeightMm = sliceHeightPx / pxPerMm;
+            const sliceImgData = sliceCanvas.toDataURL('image/png');
+            pdf.addImage(sliceImgData, 'PNG', marginMm, marginMm, imgWidthMm, sliceHeightMm);
+
+            offsetPx += sliceHeightPx;
+            pageIndex++;
+        }
+
+        return pdf;
+    }
+
+    async function exportMonthlyInterestPDF() {
+        const t = translations[currentLang];
+        const printArea = document.getElementById('loansPdfPrintArea');
+        const activeBorrowers = borrowers.filter(b => !b.paid);
+        if (activeBorrowers.length === 0) return;
+
+        const groups = {};
+        let grandTotalPrincipal = 0;
+        let grandTotalInterest = 0;
+
+        activeBorrowers.forEach(b => {
+            const rateKey = Number(b.rate) || 0;
+            const p = Number(b.principal) || 0;
+            const i = (p * rateKey) / 100;
+            grandTotalPrincipal += p;
+            grandTotalInterest += i;
+            if (!groups[rateKey]) {
+                groups[rateKey] = { rate: rateKey, items: [], sumP: 0, sumI: 0 };
+            }
+            groups[rateKey].items.push({ name: b.name, principal: p, interest: i });
+            groups[rateKey].sumP += p;
+            groups[rateKey].sumI += i;
+        });
+
+        const sortedRates = Object.keys(groups).map(Number).sort((a, b) => a - b);
+        const now = new Date();
+        const dateStr = `${String(now.getDate()).padStart(2, '0')}/${String(now.getMonth() + 1).padStart(2, '0')}/${now.getFullYear()}`;
+
+        const rateSectionsHtml = sortedRates.map(r => {
+            const g = groups[r];
+            const rows = g.items.map((item, idx) => `
+                <tr style="border-bottom: 1px solid #cbd5e1; background: ${idx % 2 === 0 ? '#ffffff' : '#f8fafc'};">
+                    <td style="padding: 8px 10px; text-align: center; font-weight: 600; color: #475569; border-right: 1px solid #cbd5e1;">${idx + 1}</td>
+                    <td style="padding: 8px 12px; font-weight: 700; color: #0f172a; border-right: 1px solid #cbd5e1;">${item.name}</td>
+                    <td style="padding: 8px 12px; text-align: right; font-weight: 700; color: #334155; border-right: 1px solid #cbd5e1;">${item.principal.toLocaleString()}</td>
+                    <td style="padding: 8px 12px; text-align: right; font-weight: 800; color: #d97706;">${item.interest.toLocaleString()}</td>
+                </tr>
+            `).join('');
+
+            return `
+                <div style="margin-bottom: 18px;">
+                    <div style="background: #fef3c7; border: 1.5px solid #f59e0b; border-bottom: none; padding: 8px 12px; border-radius: 8px 8px 0 0; display: flex; justify-content: space-between; align-items: center;">
+                        <span style="font-size: 14px; font-weight: 900; color: #92400e;">${r}${t.rateGroupSuffix} (${g.items.length} ${t.unitPerson})</span>
+                        <span style="font-size: 13px; font-weight: 800; color: #b45309;">${t.interestLabel} စုစုပေါင်း - ${g.sumI.toLocaleString()} ${t.currency}</span>
+                    </div>
+                    <table style="width: 100%; border-collapse: collapse; border: 1.5px solid #1e293b; font-size: 13px;">
+                        <thead>
+                            <tr style="background: #1e293b; color: #ffffff;">
+                                <th style="padding: 8px; text-align: center; width: 45px; border-right: 1px solid #334155;">စဉ်</th>
+                                <th style="padding: 8px 12px; text-align: left; border-right: 1px solid #334155;">${t.lblName}</th>
+                                <th style="padding: 8px 12px; text-align: right; border-right: 1px solid #334155;">${t.principalLabel}</th>
+                                <th style="padding: 8px 12px; text-align: right;">${t.interestLabel} (${r}%)</th>
+                            </tr>
+                        </thead>
+                        <tbody>${rows}</tbody>
+                    </table>
+                </div>
+            `;
+        }).join('');
+
+        printArea.innerHTML = `
+            <div style="text-align: center; margin-bottom: 16px;">
+                <div style="font-size: 16px; font-weight: 800; color: #1e293b; margin-bottom: 4px;">${companyName}</div>
+                <div style="font-size: 20px; font-weight: 900; color: #d97706;">📊 ${t.cardInterestSplitTitle}</div>
+                <div style="font-size: 12px; font-weight: 600; color: #64748b; margin-top: 2px;">Date: ${dateStr}</div>
+            </div>
+            <div style="display: flex; justify-content: space-around; background: #fffbeb; border: 1.5px solid #fcd34d; border-radius: 12px; padding: 12px; margin-bottom: 18px; text-align: center;">
+                <div>
+                    <div style="font-size: 11px; color: #92400e; font-weight: 700;">ချေးယူထားသူ စုစုပေါင်း</div>
+                    <div style="font-size: 16px; font-weight: 900; color: #0f172a; margin-top: 2px;">${activeBorrowers.length} ${t.unitPerson}</div>
+                </div>
+                <div style="border-left: 1px solid #fde68a; border-right: 1px solid #fde68a; padding: 0 24px;">
+                    <div style="font-size: 11px; color: #92400e; font-weight: 700;">${t.principalLabel} စုစုပေါင်း</div>
+                    <div style="font-size: 16px; font-weight: 900; color: #334155; margin-top: 2px;">${grandTotalPrincipal.toLocaleString()} ${t.currency}</div>
+                </div>
+                <div>
+                    <div style="font-size: 11px; color: #92400e; font-weight: 700;">ဒီလ စုစုပေါင်း ရမည့်အတိုး</div>
+                    <div style="font-size: 16px; font-weight: 900; color: #d97706; margin-top: 2px;">${grandTotalInterest.toLocaleString()} ${t.currency}</div>
+                </div>
+            </div>
+            ${rateSectionsHtml}
+            <div style="background: #d1fae5; border: 2px solid #059669; border-radius: 10px; padding: 12px 16px; display: flex; justify-content: space-between; align-items: center;">
+                <span style="font-size: 15px; font-weight: 900; color: #064e3b;">ဒီလ စုစုပေါင်း ရမည့်အတိုးငွေ</span>
+                <span style="font-size: 17px; font-weight: 900; color: #065f46;">${grandTotalInterest.toLocaleString()} ${t.currency}</span>
+            </div>
+        `;
+
+        try {
+            const canvas = await html2canvas(printArea, { scale: 2, backgroundColor: '#ffffff' });
+            const pdf = renderCanvasToMultiPagePDF(canvas);
+
+            const pdfBlob = pdf.output('blob');
+            const fileName = `Monthly_Interest_${dateStr.replace(/\//g, '-')}.pdf`;
+            const pdfFile = new File([pdfBlob], fileName, { type: 'application/pdf' });
+
+            if (navigator.canShare && navigator.canShare({ files: [pdfFile] })) {
+                await navigator.share({ title: fileName, files: [pdfFile] });
+            } else {
+                pdf.save(fileName);
+            }
+            showToast(t.toastAdded);
+        } catch (err) {
+            if (err && err.name !== 'AbortError') {
+                showToast("PDF ထုတ်ယူမှု အဆင်မပြေပါ။");
+            }
+        }
+    }
+
+    async function exportAllLoansPDF() {
+        const t = translations[currentLang];
+        const printArea = document.getElementById('loansPdfPrintArea');
+        const activeBorrowers = borrowers.filter(b => !b.paid);
+        if (activeBorrowers.length === 0) return;
+
+        let sumP = 0, sumI = 0, sumAll = 0;
+        const rows = activeBorrowers.map((b, idx) => {
+            const p = Number(b.principal) || 0;
+            const i = (p * (Number(b.rate) || 0)) / 100;
+            const tot = p + i;
+            sumP += p;
+            sumI += i;
+            sumAll += tot;
+            return `
+                <tr style="border-bottom: 1px solid #cbd5e1; background: ${idx % 2 === 0 ? '#ffffff' : '#f8fafc'};">
+                    <td style="padding: 8px 10px; text-align: center; font-weight: 600; color: #475569; border-right: 1px solid #cbd5e1;">${idx + 1}</td>
+                    <td style="padding: 8px 12px; font-weight: 700; color: #0f172a; border-right: 1px solid #cbd5e1;">${b.name}</td>
+                    <td style="padding: 8px 12px; text-align: right; font-weight: 700; color: #b45309; border-right: 1px solid #cbd5e1;">${p.toLocaleString()}</td>
+                    <td style="padding: 8px 12px; text-align: right; font-weight: 700; color: #e11d48; border-right: 1px solid #cbd5e1;">${i.toLocaleString()}</td>
+                    <td style="padding: 8px 12px; text-align: right; font-weight: 800; color: #047857;">${tot.toLocaleString()}</td>
+                </tr>
+            `;
+        }).join('');
+
+        const now = new Date();
+        const dateStr = `${String(now.getDate()).padStart(2, '0')}/${String(now.getMonth() + 1).padStart(2, '0')}/${now.getFullYear()}`;
+
+        printArea.innerHTML = `
+            <div style="text-align: center; margin-bottom: 16px;">
+                <div style="font-size: 16px; font-weight: 800; color: #1e293b; margin-bottom: 4px;">${companyName}</div>
+                <div style="font-size: 20px; font-weight: 900; color: #e11d48;">💳 ${t.cardLoanListTitle}</div>
+                <div style="font-size: 12px; font-weight: 600; color: #64748b; margin-top: 2px;">Date: ${dateStr}</div>
+            </div>
+            <div style="display: flex; justify-content: space-around; background: #fff1f2; border: 1.5px solid #fda4af; border-radius: 12px; padding: 12px; margin-bottom: 16px; text-align: center;">
+                <div>
+                    <div style="font-size: 11px; color: #881337; font-weight: 700;">ချေးယူထားသူ စုစုပေါင်း</div>
+                    <div style="font-size: 16px; font-weight: 900; color: #0f172a; margin-top: 2px;">${activeBorrowers.length} ${t.unitPerson}</div>
+                </div>
+                <div style="border-left: 1px solid #fecdd3; border-right: 1px solid #fecdd3; padding: 0 24px;">
+                    <div style="font-size: 11px; color: #881337; font-weight: 700;">${t.principalLabel} စုစုပေါင်း</div>
+                    <div style="font-size: 16px; font-weight: 900; color: #b45309; margin-top: 2px;">${sumP.toLocaleString()} ${t.currency}</div>
+                </div>
+                <div>
+                    <div style="font-size: 11px; color: #881337; font-weight: 700;">${t.interestLabel} စုစုပေါင်း</div>
+                    <div style="font-size: 16px; font-weight: 900; color: #e11d48; margin-top: 2px;">${sumI.toLocaleString()} ${t.currency}</div>
+                </div>
+            </div>
+            <table style="width: 100%; border-collapse: collapse; border: 1.5px solid #1e293b; font-size: 13px;">
+                <thead>
+                    <tr style="background: #1e293b; color: #ffffff;">
+                        <th style="padding: 10px; text-align: center; width: 45px; border-right: 1px solid #334155;">စဉ်</th>
+                        <th style="padding: 10px 12px; text-align: left; border-right: 1px solid #334155;">${t.lblName}</th>
+                        <th style="padding: 10px 12px; text-align: right; border-right: 1px solid #334155;">${t.principalLabel}</th>
+                        <th style="padding: 10px 12px; text-align: right; border-right: 1px solid #334155;">${t.interestLabel}</th>
+                        <th style="padding: 10px 12px; text-align: right;">${t.totalLabel}</th>
+                    </tr>
+                </thead>
+                <tbody>${rows}</tbody>
+                <tfoot>
+                    <tr style="background: #d1fae5; border-top: 2px solid #059669; font-size: 14px;">
+                        <td colspan="2" style="padding: 10px 12px; font-weight: 900; color: #064e3b; border-right: 1px solid #a7f3d0;">အရင်း + အတိုး စုစုပေါင်း</td>
+                        <td style="padding: 10px 12px; text-align: right; font-weight: 900; color: #b45309; border-right: 1px solid #a7f3d0;">${sumP.toLocaleString()}</td>
+                        <td style="padding: 10px 12px; text-align: right; font-weight: 900; color: #e11d48; border-right: 1px solid #a7f3d0;">${sumI.toLocaleString()}</td>
+                        <td style="padding: 10px 12px; text-align: right; font-weight: 900; color: #065f46;">${sumAll.toLocaleString()} ${t.currency}</td>
+                    </tr>
+                </tfoot>
+            </table>
+        `;
+
+        try {
+            const canvas = await html2canvas(printArea, { scale: 2, backgroundColor: '#ffffff' });
+            const pdf = renderCanvasToMultiPagePDF(canvas);
+
+            const pdfBlob = pdf.output('blob');
+            const fileName = `Loans_List_${dateStr.replace(/\//g, '-')}.pdf`;
+            const pdfFile = new File([pdfBlob], fileName, { type: 'application/pdf' });
+
+            if (navigator.canShare && navigator.canShare({ files: [pdfFile] })) {
+                await navigator.share({ title: fileName, files: [pdfFile] });
+            } else {
+                pdf.save(fileName);
+            }
+            showToast(t.toastAdded);
+        } catch (err) {
+            if (err && err.name !== 'AbortError') {
+                showToast("PDF ထုတ်ယူမှု အဆင်မပြေပါ။");
+            }
+        }
+    }
+
+    function openSettings() {
+        document.getElementById('inputCompanyName').value = companyName;
+        document.getElementById('inputNewUsername').value = currentUsername;
+        document.getElementById('inputNewPassword').value = currentPassword;
+        updateAutoBackupBadge();
+        document.getElementById('settingsModal').classList.add('active');
+    }
+
+    function saveSettings() {
+        const valComp = document.getElementById('inputCompanyName').value.trim();
+        const valUser = document.getElementById('inputNewUsername').value.trim();
+        const valPass = document.getElementById('inputNewPassword').value.trim();
+        const t = translations[currentLang];
+
+        if (valComp) {
+            companyName = valComp;
+            document.getElementById('companyTitle').innerText = companyName;
+            document.getElementById('rcptHeaderTitle').innerText = companyName + t.rcptTitleSuffix;
+        }
+        if (valUser) {
+            currentUsername = valUser;
+        }
+        if (valPass) {
+            currentPassword = valPass;
+        }
+
+        persistData();
+        showToast(t.toastSettings);
+        closeModal('settingsModal');
+    }
+
+    let activeReceiptData = null;
+    function openReceipt(idx) {
+        const b = borrowers[idx];
+        const interest = (b.principal * b.rate) / 100;
+        const total = b.principal + interest;
+        const t = translations[currentLang];
+
+        activeReceiptData = b;
+        document.getElementById('rcptHeaderTitle').innerText = companyName + t.rcptTitleSuffix;
+        document.getElementById('rcptDate').innerText = b.date;
+        document.getElementById('rcptName').innerText = b.name;
+        document.getElementById('rcptPhone').innerText = b.phone;
+        document.getElementById('rcptPrincipal').innerText = `${b.principal.toLocaleString()} ${t.currency}`;
+        document.getElementById('rcptRate').innerText = `${b.rate}%`;
+        document.getElementById('rcptInterest').innerText = `${interest.toLocaleString()} ${t.currency}`;
+        document.getElementById('rcptTotal').innerText = `${total.toLocaleString()} ${t.currency}`;
+
+        document.getElementById('receiptModal').classList.add('active');
+    }
+
+    async function downloadPDFReceipt() {
+        const element = document.getElementById('receiptArea');
+        const t = translations[currentLang];
+        try {
+            const canvas = await html2canvas(element, { scale: 2, backgroundColor: '#020617' });
+            const imgData = canvas.toDataURL('image/png');
+            const { jsPDF } = window.jspdf;
+            const pdf = new jsPDF('p', 'mm', 'a4');
+            const imgWidth = 190;
+            const imgHeight = (canvas.height * imgWidth) / canvas.width;
+            
+            pdf.addImage(imgData, 'PNG', 10, 10, imgWidth, imgHeight);
+            const pdfBlob = pdf.output('blob');
+            const safeName = (activeReceiptData && activeReceiptData.name ? activeReceiptData.name : 'Invoice').replace(/[\\/:*?"<>|]/g, '_');
+            const fileName = `Receipt-${safeName}.pdf`;
+            const pdfFile = new File([pdfBlob], fileName, { type: 'application/pdf' });
+
+            if (navigator.canShare && navigator.canShare({ files: [pdfFile] })) {
+                await navigator.share({ files: [pdfFile] });
+            } else {
+                pdf.save(fileName);
+            }
+            showToast(t.toastAdded);
+        } catch (err) {
+            if (err && err.name !== 'AbortError') {
+                showToast("PDF ပို့ဆောင်မှု အဆင်မပြေပါ။");
+            }
+        }
+    }
+
+    function closeModal(id) {
+        document.getElementById(id).classList.remove('active');
+    }
+</script>
+
+</body>
+</html>
