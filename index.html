@@ -16,7 +16,9 @@
     
     <!-- Tailwind CSS CDN -->
     <script src="https://cdn.tailwindcss.com"></script>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+Myanmar:wght@400;500;600;700;800;900&family=Padauk:wght@400;700&display=swap" rel="stylesheet">
     
     <!-- jsPDF & html2canvas for PDF Generation -->
     <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
@@ -90,8 +92,10 @@
     </script>
 
     <style>
+        body, button, input, select, textarea, table, th, td {
+            font-family: 'Noto Sans Myanmar', 'Padauk', 'Inter', sans-serif;
+        }
         body {
-            font-family: 'Inter', sans-serif;
             background-color: #0f172a;
             color: #f8fafc;
             min-height: 100vh;
@@ -347,7 +351,7 @@
 </div>
 
 <!-- Hidden Clean White Printable Table Template for PDF Export -->
-<div id="loansPdfPrintArea" style="position: fixed; left: -9999px; top: 0; width: 720px; background: #ffffff; color: #0f172a; padding: 32px 28px; font-family: 'Inter', sans-serif;">
+<div id="loansPdfPrintArea" style="position: fixed; left: -9999px; top: 0; width: 720px; background: #ffffff; color: #0f172a; padding: 32px 28px; font-family: 'Noto Sans Myanmar', 'Padauk', 'Inter', sans-serif;">
     <!-- Populated dynamically before capturing PDF -->
 </div>
 
@@ -568,7 +572,7 @@
             loginWrongBoth: "Username နှင့် Password နှစ်ခုလုံး မှားယွင်းနေပါသည်။",
             loginWrongUser: "Username မှားယွင်းနေပါသည်။ ပြန်လည်စစ်ဆေးပါ။",
             loginWrongPass: "Password မှားယွင်းနေပါသည်။ ပြန်လည်စစ်ဆေးပါ။",
-            loginSuccess: "အကောင့်ဝင်ရောက် အောင်မြင်ပါသည်။",
+            loginSuccess: "အကောင့်ဝင်ရောက် အောင်မြင်ပါသည်။",
             emptyList: "စာရင်းမရှိသေးပါ (➕ ခလုတ်နှိပ်၍ စာရင်းအသစ်ထည့်ပါ)",
             searchPlaceholder: "အမည် (သို့) ဖုန်းနံပါတ် ရိုက်ရှာပါ...",
             filterAll: "အားလုံး",
