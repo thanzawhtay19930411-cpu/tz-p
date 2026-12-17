@@ -3,16 +3,16 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>💰 Than Zaw(ကိုယ်ပိုင်ချေးငွေလုပ်ငန်း)</title>
+    <title>Than Zaw (ကိုယ်ပိုင်ချေးငွေလုပ်ငန်း)</title>
     <!-- iOS Home Screen Meta Tags & Custom Icon -->
-    <meta name="apple-mobile-web-app-title" content="Than Zaw 💰">
+    <meta name="apple-mobile-web-app-title" content="Than Zaw">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <meta name="theme-color" content="#0f172a">
     
-    <!-- Dynamic Apple Touch Icon Link element -->
-    <link id="appleTouchIcon" rel="apple-touch-icon" href="">
-    <link id="favicon" rel="icon" type="image/png" href="">
+    <!-- Custom Home Screen App Icon & Browser Favicon -->
+    <link id="appleTouchIcon" rel="apple-touch-icon" sizes="180x180" href="IMG_2871.png">
+    <link id="favicon" rel="icon" type="image/png" href="IMG_2871.png">
     
     <!-- Tailwind CSS CDN -->
     <script src="https://cdn.tailwindcss.com"></script>
@@ -163,16 +163,16 @@
 
 <!-- Login Screen Overlay -->
 <div id="loginScreen" class="fixed inset-0 bg-gradient-to-br from-slate-950 via-[#0b132b] to-slate-950 z-50 flex items-center justify-center p-4">
-    <div class="relative bg-slate-900/90 backdrop-blur-xl border border-amber-500/25 w-full max-w-sm p-7 rounded-3xl shadow-[0_25px_70px_-15px_rgba(245,158,11,0.22)] space-y-6 text-center overflow-hidden">
-        <div class="pointer-events-none absolute -top-16 -right-16 w-40 h-40 rounded-full bg-amber-500/10 blur-2xl"></div>
-        <div class="pointer-events-none absolute -bottom-16 -left-16 w-40 h-40 rounded-full bg-emerald-500/10 blur-2xl"></div>
+    <div class="relative bg-slate-900/90 backdrop-blur-xl border border-cyan-500/25 w-full max-w-sm p-7 rounded-3xl shadow-[0_25px_70px_-15px_rgba(6,182,212,0.22)] space-y-6 text-center overflow-hidden">
+        <div class="pointer-events-none absolute -top-16 -right-16 w-40 h-40 rounded-full bg-cyan-500/10 blur-2xl"></div>
+        <div class="pointer-events-none absolute -bottom-16 -left-16 w-40 h-40 rounded-full bg-amber-500/10 blur-2xl"></div>
 
         <div class="relative z-10 space-y-3">
-            <div class="login-float w-16 h-16 bg-gradient-to-br from-amber-400/20 to-amber-600/10 text-amber-400 rounded-2xl mx-auto flex items-center justify-center text-3xl border border-amber-400/40 shadow-lg shadow-amber-500/10">
-                🔐
+            <div class="login-float w-24 h-24 rounded-2xl mx-auto overflow-hidden border-2 border-cyan-400/50 shadow-[0_0_25px_rgba(6,182,212,0.35)] bg-[#0b132b] flex items-center justify-center">
+                <img src="IMG_2871.png" alt="Than Zaw Logo" class="w-full h-full object-cover">
             </div>
             <div>
-                <span class="inline-block text-[10px] font-black uppercase tracking-widest text-amber-300/90 bg-amber-500/10 border border-amber-500/25 px-3 py-0.5 rounded-full mb-1.5">Private Vault</span>
+                <span class="inline-block text-[10px] font-black uppercase tracking-widest text-cyan-300/90 bg-cyan-500/10 border border-cyan-500/25 px-3 py-0.5 rounded-full mb-1.5">Private Vault</span>
                 <h1 id="loginTitle" class="text-xl font-black text-white tracking-wide">စနစ်သို့ ဝင်ရောက်ရန်</h1>
                 <p id="loginSubtitle" class="text-xs text-slate-400 mt-1 font-medium">Username နှင့် Password ဖြင့် ဝင်ရောက်ပါ</p>
             </div>
@@ -189,15 +189,15 @@
                 <label id="lblLoginUser" class="text-xs font-extrabold text-slate-300 mb-1.5 flex items-center gap-1.5">
                     <span>👤</span> Username
                 </label>
-                <input type="text" id="loginUser" required autocomplete="off" oninput="clearLoginError()" placeholder="Username" class="w-full bg-slate-950/90 border border-slate-700/80 rounded-2xl px-4 py-3.5 text-white font-bold outline-none focus:border-amber-400 focus:ring-2 focus:ring-amber-400/20 transition placeholder:text-slate-600">
+                <input type="text" id="loginUser" required autocomplete="off" oninput="clearLoginError()" placeholder="Username" class="w-full bg-slate-950/90 border border-slate-700/80 rounded-2xl px-4 py-3.5 text-white font-bold outline-none focus:border-cyan-400 focus:ring-2 focus:ring-cyan-400/20 transition placeholder:text-slate-600">
             </div>
             <div>
                 <label id="lblLoginPass" class="text-xs font-extrabold text-slate-300 mb-1.5 flex items-center gap-1.5">
                     <span>🔑</span> Password
                 </label>
                 <div class="relative">
-                    <input type="password" id="loginPass" required autocomplete="off" oninput="clearLoginError()" placeholder="••••••••" class="w-full bg-slate-950/90 border border-slate-700/80 rounded-2xl pl-4 pr-11 py-3.5 text-white font-bold outline-none focus:border-amber-400 focus:ring-2 focus:ring-amber-400/20 transition placeholder:text-slate-600">
-                    <button type="button" onclick="toggleLoginPasswordVisibility()" class="absolute right-3.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-amber-300 text-base transition" aria-label="Toggle Password Visibility">👁️</button>
+                    <input type="password" id="loginPass" required autocomplete="off" oninput="clearLoginError()" placeholder="••••••••" class="w-full bg-slate-950/90 border border-slate-700/80 rounded-2xl pl-4 pr-11 py-3.5 text-white font-bold outline-none focus:border-cyan-400 focus:ring-2 focus:ring-cyan-400/20 transition placeholder:text-slate-600">
+                    <button type="button" onclick="toggleLoginPasswordVisibility()" class="absolute right-3.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-cyan-300 text-base transition" aria-label="Toggle Password Visibility">👁️</button>
                 </div>
             </div>
             <div class="pt-2">
@@ -228,8 +228,9 @@
     </div>
 
     <!-- Company Banner -->
-    <div class="bg-slate-800/90 border border-slate-700 p-4 rounded-2xl text-center mb-5 shadow-xl flex items-center justify-center gap-2 flex-wrap">
-        <h1 id="companyTitle" class="text-xl font-black text-amber-400 tracking-wide">Than Zaw (ကိုယ်ပိုင်ချေးငွေလုပ်ငန်း)</h1>
+    <div class="bg-slate-800/90 border border-slate-700 p-3.5 rounded-2xl text-center mb-5 shadow-xl flex items-center justify-center gap-3 flex-wrap">
+        <img src="IMG_2871.png" alt="Than Zaw Logo" style="height: 44px; width: 44px;" class="rounded-xl object-cover border border-cyan-400/40 shadow-md shrink-0">
+        <h1 id="companyTitle" class="text-lg sm:text-xl font-black text-amber-400 tracking-wide">Than Zaw (ကိုယ်ပိုင်ချေးငွေလုပ်ငန်း)</h1>
         <span class="bg-blue-500/20 text-blue-300 border border-blue-500/40 text-xs font-extrabold px-2.5 py-0.5 rounded-lg">V1.5</span>
     </div>
 
@@ -446,7 +447,10 @@
 <div id="receiptModal" class="modal">
     <div class="bg-slate-900 border border-slate-700 w-full max-w-md p-6 rounded-3xl shadow-2xl space-y-4">
         <div id="receiptArea" class="bg-slate-950 border-4 border-blue-500 p-5 rounded-2xl space-y-3 shadow-inner">
-            <h2 id="rcptHeaderTitle" class="text-lg font-black text-amber-400 text-center pb-2 border-b border-slate-800">Than Zaw (ကိုယ်ပိုင်ချေးငွေလုပ်ငန်း) - ပြေစာ</h2>
+            <div class="flex items-center justify-center gap-2.5 pb-2.5 border-b border-slate-800">
+                <img src="IMG_2871.png" alt="Than Zaw Logo" style="height: 40px; width: 40px;" class="rounded-lg object-cover border border-cyan-400/40 shrink-0">
+                <h2 id="rcptHeaderTitle" class="text-base font-black text-amber-400 text-center">Than Zaw (ကိုယ်ပိုင်ချေးငွေလုပ်ငန်း) - ပြေစာ</h2>
+            </div>
             <div class="flex justify-between text-sm font-extrabold text-slate-200">
                 <span id="rcptLblDate">ရက်စွဲ</span> <strong id="rcptDate" class="text-white"></strong>
             </div>
@@ -1059,119 +1063,10 @@
         }
     }
 
-    // Generate High-Resolution PNG Icon (White Square + Gold Money Bag & Coin Stacks)
-    function generateAppIcon() {
-        try {
-            const canvas = document.createElement('canvas');
-            canvas.width = 512;
-            canvas.height = 512;
-            const ctx = canvas.getContext('2d');
-
-            // Crisp White Background
-            ctx.fillStyle = '#ffffff';
-            ctx.fillRect(0, 0, 512, 512);
-
-            ctx.lineCap = 'round';
-            ctx.lineJoin = 'round';
-            ctx.strokeStyle = '#18181b';
-            ctx.lineWidth = 11;
-
-            // --- 1. Gold Money Bag (Right side) ---
-            const bagGrad = ctx.createLinearGradient(220, 140, 440, 430);
-            bagGrad.addColorStop(0, '#fde047');
-            bagGrad.addColorStop(0.5, '#facc15');
-            bagGrad.addColorStop(1, '#eab308');
-            ctx.fillStyle = bagGrad;
-
-            ctx.beginPath();
-            ctx.moveTo(285, 130);
-            ctx.quadraticCurveTo(255, 85, 285, 78);
-            ctx.quadraticCurveTo(310, 95, 325, 75);
-            ctx.quadraticCurveTo(345, 95, 365, 78);
-            ctx.quadraticCurveTo(395, 85, 365, 130);
-            ctx.bezierCurveTo(435, 185, 455, 330, 415, 395);
-            ctx.quadraticCurveTo(325, 425, 235, 395);
-            ctx.bezierCurveTo(195, 330, 215, 185, 285, 130);
-            ctx.closePath();
-            ctx.fill();
-            ctx.stroke();
-
-            // Bag Tie Ribbon / Neck
-            ctx.fillStyle = '#f59e0b';
-            ctx.beginPath();
-            ctx.roundRect(278, 126, 94, 18, 9);
-            ctx.fill();
-            ctx.stroke();
-
-            // Subtle highlight curve on bag
-            ctx.strokeStyle = '#fef9c3';
-            ctx.lineWidth = 8;
-            ctx.beginPath();
-            ctx.arc(335, 275, 78, -0.5, 0.7);
-            ctx.stroke();
-
-            // Bold Dollar Sign ($) inside Bag
-            ctx.fillStyle = '#18181b';
-            ctx.font = '900 112px Inter, Arial, sans-serif';
-            ctx.textAlign = 'center';
-            ctx.textBaseline = 'middle';
-            ctx.fillText('$', 325, 282);
-
-            // Helper function to draw a 3D Gold Coin Stack
-            function drawCoinStack(x, bottomY, width, height, coinCount) {
-                const topRy = 14;
-                const topY = bottomY - height;
-
-                const stackGrad = ctx.createLinearGradient(x, topY, x + width, bottomY);
-                stackGrad.addColorStop(0, '#fbbf24');
-                stackGrad.addColorStop(1, '#d97706');
-                ctx.fillStyle = stackGrad;
-                ctx.strokeStyle = '#18181b';
-                ctx.lineWidth = 10;
-
-                ctx.beginPath();
-                ctx.moveTo(x, topY);
-                ctx.lineTo(x, bottomY);
-                ctx.ellipse(x + width / 2, bottomY, width / 2, topRy, 0, Math.PI, 0, true);
-                ctx.lineTo(x + width, topY);
-                ctx.closePath();
-                ctx.fill();
-                ctx.stroke();
-
-                if (coinCount > 1) {
-                    const step = height / coinCount;
-                    for (let i = 1; i < coinCount; i++) {
-                        const ridgeY = topY + step * i;
-                        ctx.beginPath();
-                        ctx.ellipse(x + width / 2, ridgeY, width / 2, topRy, 0, 0.15 * Math.PI, 0.85 * Math.PI);
-                        ctx.stroke();
-                    }
-                }
-
-                ctx.fillStyle = '#fde047';
-                ctx.beginPath();
-                ctx.ellipse(x + width / 2, topY, width / 2, topRy, 0, 0, Math.PI * 2);
-                ctx.fill();
-                ctx.stroke();
-            }
-
-            drawCoinStack(86, 402, 74, 232, 1);
-            drawCoinStack(152, 424, 74, 134, 1);
-            drawCoinStack(68, 434, 68, 36, 2);
-
-            const pngUrl = canvas.toDataURL('image/png');
-            document.getElementById('appleTouchIcon').href = pngUrl;
-            document.getElementById('favicon').href = pngUrl;
-        } catch (e) {
-            console.error("Icon generation error:", e);
-        }
-    }
-
-    // Initialize Cloud Sync, Local Storage & Icon on load
+    // Initialize Cloud Sync & Local Storage on load
     window.addEventListener('DOMContentLoaded', () => {
         loadLocalData();
         document.getElementById('companyTitle').innerText = companyName;
-        generateAppIcon();
 
         if (sessionStorage.getItem(SESSION_KEY) === 'true') {
             document.getElementById('loginScreen').classList.add('hidden');
@@ -1428,11 +1323,9 @@
         const parts = dateStr.split('-');
         if (parts.length !== 3) return null;
         const year = parseInt(parts[0], 10);
-        const monthIndex = parseInt(parts[1], 10) - 1; // 0-based month
+        const monthIndex = parseInt(parts[1], 10) - 1;
         const day = parseInt(parts[2], 10);
         if (isNaN(year) || isNaN(monthIndex) || isNaN(day)) return null;
-
-        // Always target the 7th of the following month from the loan start date
         return new Date(year, monthIndex + 1, 7);
     }
 
@@ -1723,7 +1616,6 @@
         const unitStr = t.unitPerson ? ` ${t.unitPerson}` : '';
         const countLabel = `${activeCount}${unitStr}`;
 
-        // Update live borrower counts across tab, quick card badge, and summary view
         const tabB = document.getElementById('tabBorrowers');
         if (tabB) tabB.innerText = `${t.tabBorrowers} (${countLabel})`;
         const activeBadge = document.getElementById('activeBorrowersBadge');
@@ -1977,6 +1869,7 @@
 
         printArea.innerHTML = `
             <div style="text-align: center; margin-bottom: 16px;">
+                <img src="IMG_2871.png" alt="Than Zaw Logo" style="height: 54px; width: 54px; border-radius: 12px; object-fit: cover; margin: 0 auto 8px auto; display: block; border: 2px solid #0f172a;">
                 <div style="font-size: 16px; font-weight: 800; color: #1e293b; margin-bottom: 4px;">${companyName}</div>
                 <div style="font-size: 20px; font-weight: 900; color: #d97706;">📊 ${t.cardInterestSplitTitle}</div>
                 <div style="font-size: 12px; font-weight: 600; color: #64748b; margin-top: 2px;">Date: ${dateStr}</div>
@@ -2053,6 +1946,7 @@
 
         printArea.innerHTML = `
             <div style="text-align: center; margin-bottom: 16px;">
+                <img src="IMG_2871.png" alt="Than Zaw Logo" style="height: 54px; width: 54px; border-radius: 12px; object-fit: cover; margin: 0 auto 8px auto; display: block; border: 2px solid #0f172a;">
                 <div style="font-size: 16px; font-weight: 800; color: #1e293b; margin-bottom: 4px;">${companyName}</div>
                 <div style="font-size: 20px; font-weight: 900; color: #e11d48;">💳 ${t.cardLoanListTitle}</div>
                 <div style="font-size: 12px; font-weight: 600; color: #64748b; margin-top: 2px;">Date: ${dateStr}</div>
